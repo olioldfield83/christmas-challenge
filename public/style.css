@@ -182,3 +182,10 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
  .quizHost.results h3,.quizHost.results h4{margin:5px 0}
  .quizHost.results .standing{margin:5px 0;padding:6px 10px}
 }
+
+.musicSettings{margin:18px auto 0;padding:14px;border-radius:16px;background:#ffffff0a;font-size:.9rem}
+.musicSettings b{color:var(--gold)}
+.musicSettings p{margin:5px auto 8px;max-width:60ch}
+.musicSettings label{display:block;margin-top:10px}
+.musicSettings button{padding:8px 12px;margin:4px}
+.musicSettings input[type=checkbox]{accent-color:var(--gold)}

@@ -2,7 +2,7 @@
 const bank=require('./public/questions');
 const {pick,shuffle,questionMs}=require('./public/engine');
 
-function startQuiz(game,seats){
+function startQuiz(game,seats,tracks=[],musicOnly=false){
  const participants=[];
  const sides=game.teams.flatMap((t,side)=>t.members.map(()=>side));
  sides.forEach((side,seat)=>{
@@ -18,7 +18,7 @@ function startQuiz(game,seats){
   pack.filter(q=>q.age===age&&!used.has(q.id)).length
  )));
  const order=[];
- while(order.length<bank.length*2){
+ while(!musicOnly&&order.length<bank.length*2){
   const pass=shuffle(capacity.map((_,i)=>i).filter(i=>capacity[i]>0));
   if(!pass.length)break;
   if(pass.length>1&&order.at(-1)===pass[0])[pass[0],pass[1]]=[pass[1],pass[0]];
@@ -27,22 +27,30 @@ function startQuiz(game,seats){
    if(order.length===bank.length*2)break;
   }
  }
+ // Shared clips are additional rounds. Keep all 20 trivia slots when available.
+ const fresh=shuffle(tracks.filter(t=>!t.used));
+ const clips=musicOnly?fresh:fresh.slice(0,2);
+ clips.forEach((clip,i)=>order.splice(musicOnly?i:5+i*11,0,clip));
  if(!order.length)return null;
- const quiz={participants,order,index:0};
+ const quiz={participants,order,index:0,tracks,musicOnly,played:[]};
  openRound(game,quiz);
  return quiz;
 }
 
 function openRound(game,quiz){
  const category=quiz.order[quiz.index];
+ const clip=typeof category==='object'?category:null;
+ if(clip)quiz.played.push(clip.title);
+ const alternatives=clip?shuffle(quiz.tracks.filter(t=>t!==clip).map(t=>t.title)):[];
  const people=game.teams.flatMap(t=>t.members);
  const byAge=new Map(),start=Date.now();
  for(const player of quiz.participants){
   const age=people[player.seat].age;
   if(!byAge.has(age)){
-   const question=pick(bank[category].filter(q=>q.age===age&&!game.used.includes(q.id)));
+   const question=clip?{age,title:'Which song is playing?',picture:'',
+    answers:[clip.title,...alternatives.slice(0,age===0?2:3)]}:pick(bank[category].filter(q=>q.age===age&&!game.used.includes(q.id)));
    byAge.set(age,question);
-   game.used.push(question.id);
+   if(!clip)game.used.push(question.id);
   }
   player.question=byAge.get(age);
   player.options=shuffle(player.question.answers);
@@ -125,6 +133,9 @@ function quizView(quiz,seat){
   }
   return row;
  });
- return {phase:quiz.phase,round:quiz.index+1,total:quiz.order.length,category:quiz.order[quiz.index],players};
+ const item=quiz.order[quiz.index],music=typeof item==='object';
+ return {phase:quiz.phase,round:quiz.index+1,total:quiz.order.length,
+  category:music?5:item,music,musicOnly:quiz.musicOnly,players,
+  played:seat===-1?quiz.played:undefined};
 }
 module.exports={expireQuiz,pending,startQuiz,playQuiz,quizView};

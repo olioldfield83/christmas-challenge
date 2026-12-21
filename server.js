@@ -4,6 +4,7 @@ const {Server}=require('socket.io'),QR=require('qrcode');
 const {newMatch,engine,tokens,joinedTeams,activeSeat}=require('./public/engine');
 const {expireQuiz,pending,startQuiz,playQuiz,quizView}=require('./simultaneous');
 const bank=require('./public/questions');
+const songTitles=require('./public/music');
 const port=Number(process.env.PORT||3001);
 let interfaces={};try{interfaces=os.networkInterfaces()}catch{}
 function localAddress(ip){
@@ -13,7 +14,7 @@ const lan=process.env.LAN_IP?[process.env.LAN_IP]:Object.entries(interfaces)
  .sort(([a],[b])=>Number(/^en[0-9]/.test(b))-Number(/^en[0-9]/.test(a))).flatMap(([,values])=>values)
  .filter(n=>n.family==='IPv4'&&!n.internal).map(n=>n.address).sort((a,b)=>Number(localAddress(b))-Number(localAddress(a)));
 const types={'index.html':'text/html','questions.js':'text/javascript','game.js':'text/javascript',
- 'engine.js':'text/javascript','network.js':'text/javascript','style.css':'text/css','village.png':'image/png'};
+ 'music.js':'text/javascript','engine.js':'text/javascript','network.js':'text/javascript','style.css':'text/css','village.png':'image/png'};
 const server=http.createServer((req,res)=>{
  const file=req.url.split('?')[0].slice(1)||'index.html';
  if(!Object.hasOwn(types,file))return res.writeHead(404).end();
@@ -173,14 +174,19 @@ io.on('connection',socket=>{
   if(r.lobby&&!host&&a==='leave'){drop(r,seat);return update(r)}
   if(r.lobby&&host&&/^release:[0-5]$/.test(a)){drop(r,+a.at(-1));return update(r)}
   if(r.lobby&&host&&a==='lock'){r.locked=!r.locked;return update(r)}
-  if(host&&r.lobby&&(a==='begin'||a==='together')){
+  if(host&&r.lobby&&(a==='begin'||a==='together'||a==='music')){
    const roster=r.seats.filter(m=>m?.socket);
    if(roster.length<2)return warn('Connect at least two players to start.');
    // Share question history with the lobby but isolate all match progress.
    const teams=joinedTeams(r.game.teams,r.seats.map(m=>!!m?.socket));
    const game={...r.game,teams:structuredClone(teams)};
-   if(a==='together'){
-    r.quiz=startQuiz(game,roster);
+   if(a==='together'||a==='music'){
+    const heard=msg.heard??[];
+    if(!Array.isArray(heard)||(heard.length&&heard.length!==songTitles.length)||
+     !heard.every(value=>typeof value==='boolean'))return warn('Invalid music history.');
+    const tracks=heard.length||a==='music'?songTitles.map((title,i)=>({title,used:!!heard[i]})):[];
+    if(a==='music'&&!tracks.some(t=>!t.used))return warn('All eight tunes have been played. Reset music history to play again.');
+    r.quiz=startQuiz(game,roster,tracks,a==='music');
     if(!r.quiz)return warn('No fresh rounds for these age groups. Close the room to review question history.');
    }
    r.seats.forEach((m,i)=>{if(m&&!m.socket)drop(r,i)});

@@ -40,6 +40,11 @@ function connect(){
    state.quiz.players.some(p=>p.seat===state.seat&&!p.locked&&!p.timedOut);
   if(state.seat===-1&&state.history)rememberQuestions(state.history);
   room=state;g=state.game;
+  if(state.seat===-1){
+   if(state.quiz?.played?.length)rememberSongs(state.quiz.played);
+   if(state.quiz?.music&&state.quiz.phase==='open')playClip(state.quiz);
+   else stopMusic();
+  }
   if(keepButtons){notice('');return}
   if(state.quiz)panel=false;
   if(!state.lobby)notice('');
@@ -49,7 +54,7 @@ function connect(){
   if(changed&&state.seat===-1)effects(state.action);
  });
  socket.on('ended',message=>{
-  stopCountdown();
+  stopCountdown();stopMusic();
   const old=ticket;identityName='';ageGroup=undefined;remember(null);room=null;panel=false;waiting=false;links=[];
   socket.disconnect();socket=null;joinCode='';
   headerButton.textContent='✦ Christmas Challenge';banner.innerHTML='';
@@ -127,8 +132,11 @@ function lobby(){
  <p>${count<2?'At least two players need to join.':count+' players · '+format}</p></div></div>
  <div class="quizInvite">Only connected players take part. One phone per player.
  <div class="actions"><button class="primary" data-act="together" ${disabled}>Everyone answers</button>
+ <button data-act="music" ${disabled}>🎵 Name that tune</button>
  <button data-act="begin" ${disabled}>Start board game →</button></div></div>
+ ${musicSettings()}
  <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}</div></section>`;
+ $('#includeMusic').onchange=e=>{includeMusic=e.target.checked};
 }
 function controller(){
  const me=g.teams.flatMap(t=>t.members)[room.seat],mine=room.active===room.seat;
@@ -192,12 +200,12 @@ function drawQuiz(host){
  const quiz=room.quiz,people=g.teams.flatMap(t=>t.members);
  const mine=quiz.players.find(p=>p.seat===room.seat);
  const total=quiz.players.length,locked=quiz.players.filter(p=>p.locked).length;
- const heading=`<small>Everyone answers · Round ${quiz.round} of ${quiz.total}</small>
- <h3>${icons[quiz.category]} ${cats[quiz.category]}</h3>`;
+ const heading=`<small>${quiz.musicOnly?'Music quiz':'Everyone answers'} · Round ${quiz.round} of ${quiz.total}</small>
+ <h3>${quiz.music?'🎵 Name that tune':icons[quiz.category]+' '+cats[quiz.category]}</h3>`;
  const progress=`<p class="progress">${locked} of ${total} locked in</p>`;
  let body;
  if(quiz.phase==='finished'){
-  body=`<small>Everyone answers</small><h2>Final scores</h2>${standings(quiz)}
+  body=`<small>${quiz.musicOnly?'Name that tune':'Everyone answers'}</small><h2>Final scores</h2>${standings(quiz)}
   <p>${individuals()?'One point per correct answer.':'Teams are ranked by average points per player.'} Tied leaders share the win.</p>
   ${host?btn('lobby','Return to lobby','primary'):'<p>Waiting for the host…</p>'}`;
  }else if(host){
@@ -208,26 +216,27 @@ function drawQuiz(host){
    return `<div class="playerStatus"><b>${name(person)}</b><div>${individuals()?'':teamName(p.side)+' · '}${status} · ${p.points} pts</div></div>`;
   }).join(''):'';
   const key=[...new Map(quiz.players.map(p=>[people[p.seat].age,p])).entries()]
-   .map(([age,p])=>`<p><b>${levels[age]}</b> · ${p.picture||''} ${p.title}<br><strong>${p.correct}</strong></p>`).join('');
+   .slice(0,quiz.music?1:undefined).map(([age,p])=>`<p>${quiz.music?'':'<b>'+levels[age]+'</b> · '}${p.picture||''} ${p.title}<br><strong>${esc(p.correct)}</strong></p>`).join('');
   const timers=new Map();
   if(open)for(const p of quiz.players){
    if(p.locked||p.timedOut)continue;
    const age=people[p.seat].age;
-   timers.set(p.deadline,timerBar(p.deadline,age,age===2?'Adults':'Juniors & Challengers'));
+   timers.set(p.deadline,timerBar(p.deadline,age));
   }
-  body=heading+(open?[...timers.values()].join('')+progress+`<div class="statusGrid">${cards}</div><p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${btn('reveal','Reveal early')}`:
+  const listen=quiz.music&&open?btn('replaySong',playing?'↻ Replay clip':'▶ Play clip','primary'):'';
+  body=heading+listen+(open?[...timers.values()].join('')+progress+`<div class="statusGrid">${cards}</div><p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${btn('reveal','Reveal early')}`:
    `<div class="recap"><div class="key">${key}${btn('next',quiz.round===quiz.total?'Final scores →':'Next round →','primary')}</div>${standings(quiz)}</div>`);
  }else{
   const prompt=`${mine.picture?'<div class="picture">'+mine.picture+'</div>':''}<h3>${mine.title}</h3>`;
-  const answers=mine.options.map((v,i)=>btn('submit:'+i,v)).join('');
+  const answers=mine.options.map((v,i)=>btn('submit:'+i,esc(v))).join('');
   const result=mine.timedOut?'Time’s up':!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +1':'Incorrect';
   body=heading+`<p>${name(people[mine.seat])} · ${mine.points} ${mine.points===1?'pt':'pts'}</p>`+prompt;
   if(quiz.phase==='results'){
-   body+=`<div class="result">${result}</div><p>Your answer · ${mine.chosen??'Skipped'}<br>Correct answer · ${mine.correct}</p>${standings(quiz)}`;
+   body+=`<div class="result">${result}</div><p>Your answer · ${esc(mine.chosen??'Skipped')}<br>Correct answer · ${esc(mine.correct)}</p>${standings(quiz)}`;
   }else if(mine.timedOut){
    body+='<div class="result">Time’s up!</div><p>Waiting for the other players…</p>';
   }else if(mine.locked){
-   body+=`<div class="result">✓ Answer locked</div><p>${mine.options[mine.answer]}</p>${progress}`;
+   body+=`<div class="result">✓ Answer locked</div><p>${esc(mine.options[mine.answer])}</p>${progress}`;
   }else body+=timerBar(mine.deadline,people[mine.seat].age)+`<p>Tap once to lock in your answer.</p><div class="grid">${answers}</div>`;
   if(!room.hostOnline)body+='<p>Host reconnecting…</p>';
  }
@@ -255,6 +264,10 @@ function drawRoomContent(){
  if(replay){replay.dataset.act='lobby';replay.textContent='Return to lobby'}
 }
 function networkClick(action){
+ if(action==='sound'&&room?.seat===-1&&room.quiz?.music&&room.quiz.phase==='open'){
+  if(!muted)stopMusic();
+  else queueMicrotask(()=>playClip(room.quiz,true));
+ }
  if(['rules','close','sound','full'].includes(action))return false;
  if(room){
   if(!socket.connected)return true;
@@ -265,7 +278,26 @@ function networkClick(action){
   if(action==='address'){linkIndex=(linkIndex+1)%links.length;lobby();return true}
   if(action==='backgame'){panel=false;drawRoom();return true}
   if(action==='reveal'&&!confirm('Reveal now? Unanswered questions will score zero.'))return true;
-  if(action==='begin'||action==='together')panel=false;
+  if(action==='resetSongs'){
+   if(confirm('Make all songs available again?')){
+    try{localStorage.removeItem(musicKey)}catch{storageWarning()}
+    lobby();
+   }
+   return true;
+  }
+  if(action==='replaySong'){
+   if(muted||!audio){notice('Turn sound on to play the clip.');return true}
+   audio.resume().then(()=>{if(room?.quiz?.music&&room.quiz.phase==='open'){playClip(room.quiz,true);drawRoom()}});
+   return true;
+  }
+  if(action==='music'||action==='together'){
+   const tracks=action==='music'||includeMusic?playlist():[];
+   if(tracks.some(t=>!t.used)&&(muted||!audio)){
+    notice('Turn sound on for music or untick the music option for Everyone answers.');return true;
+   }
+   socket.emit('command',{action,rev:room.rev,heard:tracks.map(t=>t.used)});return true;
+  }
+  if(action==='begin')panel=false;
   if(['end','leave'].includes(action)&&!confirm(action==='end'?'Close the room for everyone?':'Leave this room?'))return true;
   if(action.startsWith('release:')&&!confirm('Free this player’s place for another phone?'))return true;
   socket.emit('command',{action,rev:room.rev});return true;
