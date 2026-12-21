@@ -117,26 +117,28 @@ function home(){
  main.innerHTML=`<section class="hero"><div class="kicker">✦ The Great ✦</div><h1>Christmas<br><em>Challenge</em></h1><div class="row">${g&&g.phase!=='win'?btn('resume','Resume game','primary')+btn('setup','New game'):btn('setup','Single screen')}</div><div class="actions">${btn('host','Host with phones','primary')}${btn('join','Join a room')}${btn('history','Question history')}</div></section>`;
 }
 function rules(){
- modal.innerHTML=`<h3>Beat the clock</h3><p>Adults have 10 seconds. Juniors and Challengers have 15. The final five seconds tick with sound on. Unanswered questions score zero. Results appear when everyone has answered or run out of time.</p><h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. The leaderboard shows position changes, answer times and consecutive correct answers after each reveal. There’s no speed bonus. The highest average per team wins after up to ${cats.length*2} rounds.</p><h3>Board game</h3><p>For phone play, choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
+ modal.innerHTML=`<h3>Beat the clock</h3><p>Adults have 10 seconds. Juniors and Challengers have 15. The final five seconds tick with sound on. Unanswered questions score zero. Results appear when everyone has answered or run out of time.</p><h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. The leaderboard shows position changes, answer times and consecutive correct answers after each reveal. There’s no speed bonus. The highest average per team wins after up to ${cats.length*2} rounds.</p><h3>Board game</h3><p>Only the 2–6 players connected at the start take part in phone games. Choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
  <p>Roll the die and choose a glowing stop in either direction. If you land on a colour you own, choose any missing colour. A six gives free choice too.</p>
  <p>Get the answer right to earn that bauble. Each side can swap one regular question per game. Take turns whether you get it right or wrong.</p>
  <p>Collect your target number of different colours to go straight to the tree. Get three right out of five to win. Miss out and you can try the final again on your next turn.</p>${btn('close','Got it','primary')}`;
  modal.showModal();
 }
-function setup(){
- draft={mode:3,target:6,players:tokens.slice(0,6).map((token,i)=>({token,name:'',age:[2,0,2,1,2,2][i]}))};
+function setup(phones=false){
+ draft={phones,mode:phones?6:3,target:6,players:tokens.slice(0,6).map((token,i)=>({token,name:'',age:[2,0,2,1,2,2][i]}))};
  form();
 }
 function form(){
  const options=(a,k)=>a.map(([v,t])=>btn(k+':'+v,t,draft[k]===v?'chosen':'')).join('');
- main.innerHTML=`<section class="card"><div class="kicker">Mobile edition · 2.6</div><h3>Who’s playing?</h3>
- <div class="row">${options([[6,'Individuals'],[3,'Three pairs'],[2,'Two teams']],'mode')}</div>
- <p>Tap a character to change it. Open the phone lobby to let everyone answer at once.</p>
+ main.innerHTML=`<section class="card"><div class="kicker">Mobile edition · 2.9</div><h3>Who’s playing?</h3>
+ <div class="row">${options([[6,'Individuals'],[3,draft.phones?'Pairs':'Three pairs'],[2,'Two teams']],'mode')}</div>
+ <p>${draft.phones?'Only connected players take part. Open the lobby for 2–6 players.':'Tap a character to change it. Open the phone lobby to let everyone answer at once.'}</p>
+ ${draft.phones?'<details><summary>Optional seat names, characters and ages</summary>':''}
  ${draft.players.map((p,i)=>`<div class="line"><label for="p${i}">${draft.mode===6?'Solo':'Team '+(1+Math.floor(i*draft.mode/6))}</label>
  ${btn('token:'+i,p.token)}<input id="p${i}" maxlength="18" aria-label="Player ${i+1} name" placeholder="Player ${i+1}" value="${esc(p.name)}">
  <select aria-label="Player ${i+1} age group">${levels.map((l,j)=>`<option value="${j}" ${j===p.age?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}
+ ${draft.phones?'</details>':''}
  <div class="choices">Play to ${options([[3,'3 baubles'],[4,'4 baubles'],[6,'6 baubles']],'target')}</div>
- <div class="actions">${btn('home','Back')}${btn('start','Play on one screen')}${btn('openphones','Open phone lobby →','primary')}</div></section>`;
+ <div class="actions">${btn('home','Back')}${draft.phones?'':btn('start','Play on one screen')}${btn('openphones','Open phone lobby →','primary')}</div></section>`;
 }
 function readForm(){
  document.querySelectorAll('.line').forEach((el,i)=>Object.assign(draft.players[i],{name:el.querySelector('input').value,age:+el.querySelector('select').value}));
@@ -144,7 +146,9 @@ function readForm(){
 function start(){g=newMatch(draft,rememberQuestions());chime(523,659,784);render()}
 const team=()=>g.teams[g.turn],player=()=>team().members[team().index];
 const name=p=>p.token+' '+esc(p.name);
-const label=(t,i)=>t.members.length===1?name(t.members[0]):t.members.map(p=>p.token).join('')+' Team '+(i+1);
+const individuals=()=>g.teams.every(t=>t.members.length===1);
+const teamName=i=>'Team '+(g.teams[i].number??i+1);
+const label=(t,i)=>individuals()?name(t.members[0]):t.members.map(p=>p.token).join('')+' '+teamName(i);
 const dots=t=>cats.map((c,i)=>`<i class="dot" title="${c}" style="--fill:${t.won.includes(i)?colours[i]:'transparent'}"></i>`).join('');
 // Equal scores share a position. Compare unrounded scores before formatting.
 function rankRows(rows){
@@ -190,7 +194,7 @@ function board(){
  const live=choices.includes(i);
  return `<button class="stop ${live?'live':''}" data-act="go:${i}" ${live?'':'disabled'} style="--t:${colours[i]}"><b>${icons[i]}</b>${c}${t.won.includes(i)?' ✓':''}<span>${t.pos===i?'Here '+player().token:''}</span></button>`
  }).join('')}
- <div class="hub"><small>${g.teams.length===6?'Your turn':'Team '+(g.turn+1)}</small><h3>${name(player())}</h3>
+ <div class="hub"><small>${individuals()?'Your turn':teamName(g.turn)}</small><h3>${name(player())}</h3>
  ${ready?btn('final','🎄 Grand final','primary'):g.roll?`<span class="die">${'⚀⚁⚂⚃⚄⚅'[g.roll-1]}</span><p>Rolled ${g.roll} · Choose a glowing stop</p>`:btn('roll','⚄ &nbsp; Roll the die','primary')}
  </div></div>${btn('home','Save & exit')}</section>`;
 }

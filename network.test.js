@@ -72,6 +72,64 @@ async function together(host,phones){
  host.sendMove('lobby');await until(()=>[host,...phones].every(p=>p.state.lobby&&!p.state.quiz));
  console.log('Simultaneous answers, privacy, reconnect, early reveal, scoring and 20 rounds passed');
 }
+async function variableRosters(){
+ for(const [mode,slots,sizes,action] of [
+  [6,[1,5],[1,1],'begin'],[3,[2,3],[1,1],'together'],
+  [3,[0,1,5],[2,1],'begin'],[2,[0,3,4,5],[1,3],'together'],
+  [2,[0,1,3,4,5],[2,3],'begin']
+ ]){
+  const host=await client();
+  host.emit('create',{mode,target:3,players:tokens.slice(0,6).map((token,i)=>({name:'',age:i%3,token}))});
+  await until(()=>host.state);
+  const code=host.state.code,phones=[];
+  for(const seat of slots){
+   const p=await client();phones.push(p);
+   p.emit('claim',{code,seat,age:seat%3,name:'P'+seat,token:tokens[seat]});
+   await until(()=>p.state);
+   if(phones.length===1){
+    const warning=once(host,'notice');host.sendMove(action);await warning;
+    assert(host.state.lobby);
+   }
+  }
+  const extra=await client(),free=tokens.findIndex((_,i)=>!slots.includes(i));
+  extra.emit('claim',{code,seat:free,age:2,name:'Away',token:tokens[free]});
+  await until(()=>extra.state);extra.disconnect();
+  await until(()=>host.state.status[free]==='away');
+  host.sendMove(action);
+  await until(()=>[host,...phones].every(p=>!p.state.lobby));
+  const teams=host.state.game.teams;
+  assert.deepEqual(teams.map(t=>t.members.length),sizes);
+  assert.deepEqual(teams.flatMap(t=>t.members.map(p=>p.name)),slots.map(i=>'P'+i));
+  assert.deepEqual(phones.map(p=>p.state.seat),slots.map((_,i)=>i));
+  assert.equal(host.state.status.length,slots.length);
+  const ticket=phones[0].ticket;phones[0].disconnect();
+  await until(()=>host.state.status[0]==='away');
+  phones[0]=await client();phones[0].emit('resume',ticket);
+  await until(()=>phones[0].state);
+  assert.equal(phones[0].state.seat,0);
+  if(action==='together'){
+   assert.deepEqual(host.state.quiz.players.map(p=>p.side),sizes.flatMap((n,i)=>Array(n).fill(i)));
+   for(const p of phones)p.sendMove('submit:0');
+   await until(()=>host.state.quiz.phase==='results');
+   assert(host.state.quiz.players.every(p=>p.locked));
+  }else{
+   for(let i=0;i<Math.max(...sizes)*sizes.length;i++){
+    const side=i%sizes.length;
+    const active=sizes.slice(0,side).reduce((n,v)=>n+v,0)+Math.floor(i/sizes.length)%sizes[side];
+    await until(()=>phones[active].state.rev===host.state.rev);
+    assert.equal(host.state.active,active);
+    phones[active].sendMove('roll');await until(()=>host.state.game.roll);
+    host.sendMove(engine(host.state.game).allowed()[0]);await until(()=>host.state.game.phase==='quiz');
+    assert.equal(host.state.game.q.age,slots[active]%3);
+    host.sendMove('answer:0');await until(()=>host.state.game.q.selection!==null);
+    host.sendMove('next');await until(()=>host.state.game.phase==='board');
+    await delay(150);
+   }
+  }
+  const closed=once(phones[0],'ended');host.sendMove('end');await closed;
+ }
+ console.log('Connected-only rosters, sparse seats, uneven teams, turn rotation and reconnects passed');
+}
 async function test(){
  await once(proc.stdout,'data');
  const host=await client();
@@ -97,6 +155,9 @@ async function test(){
  assert.deepEqual(ages(),[0,2,0,1,2,0]);
  const other=await client();
  const seats=once(other,'seats');other.emit('claim',{code,seat:0});assert((await seats)[0].taken[0]);
+ host.sendMove('lock');await until(()=>host.state.locked);
+ const blocked=once(other,'notice');other.emit('list',code);await blocked;
+ host.sendMove('lock');await until(()=>!host.state.locked);
  await together(host,phones);
  const base=host.state.rev;
  host.sendMove('begin');await until(()=>phones.every(p=>!p.state.lobby));
@@ -116,10 +177,11 @@ async function test(){
  await until(()=>host.state.rev===base+4);assert.equal(host.state.game.q.selection,before.options[0]);
  back.sendMove('next',base+4);await delay(100);assert.equal(host.state.rev,base+4);
  host.sendMove('next');await until(()=>host.state.active===2);
- host.sendMove('release:0');await until(()=>host.state.status[0]==='open');
- host.sendMove('lock');await until(()=>host.state.locked);
+ host.sendMove('release:0');
  const denied=once(other,'notice');other.emit('claim',{code,seat:0});await denied;
+ assert.equal(host.state.status[0],'online');
  const closed=once(phones[2],'ended');host.sendMove('end');await closed;
+ await variableRosters();
  console.log('Six clients, seat ownership, reconnection, duplicate input, host controls and room lock passed');
 }
 const timer=setTimeout(()=>{proc.kill();process.exit(1)},45000);

@@ -1,7 +1,7 @@
 const http=require('node:http'),fs=require('node:fs'),os=require('node:os');
 const {randomBytes,randomInt}=require('node:crypto');
 const {Server}=require('socket.io'),QR=require('qrcode');
-const {newMatch,engine,tokens}=require('./public/engine');
+const {newMatch,engine,tokens,joinedTeams,activeSeat}=require('./public/engine');
 const {expireQuiz,pending,startQuiz,playQuiz,quizView}=require('./simultaneous');
 const bank=require('./public/questions');
 const port=Number(process.env.PORT||3001);
@@ -60,9 +60,9 @@ function update(r,action=''){
   const {id,answers,...q}=game.q;
   game.q={...q,answers:q.selection===null?[]:[answers[0]]};
  }
- const active=game.turn*game.teams[0].members.length+game.teams[game.turn].index;
- const status=r.seats.map(s=>!s?'open':s.socket?'online':'away');
- for(const [seat,m] of [r.host,...r.seats].entries()){
+ const active=activeSeat(game),seats=r.roster??r.seats;
+ const status=seats.map(s=>!s?'open':s.socket?'online':'away');
+ for(const [seat,m] of [r.host,...seats].entries()){
   if(!m?.socket)continue;
   m.socket.emit('state',{game,serverNow:Date.now(),history:seat===0?used:undefined,quiz:quizView(r.quiz,seat-1),seat:seat-1,code:r.code,active,status,action,
    rev:r.rev,lobby:r.lobby,hostOnline:!!r.host.socket,locked:r.locked});
@@ -86,7 +86,7 @@ function end(r){
 }
 function preview(socket,code,message=""){
  const r=rooms.get(code);
- if(r?.quiz)return socket.emit('notice','This quiz has started. Join the next game.');
+ if(r&&!r.lobby)return socket.emit('notice','This game has started. Join the next game.');
  if(!r||r.locked)return socket.emit('notice','Check the code or ask the host to unlock the room.');
  socket.emit('seats',{code,message,mode:r.game.teams.length,players:r.game.teams.flatMap(t=>t.members.map(p=>({name:p.name,token:p.token}))),taken:r.seats.map(Boolean)});
 }
@@ -126,7 +126,7 @@ io.on('connection',socket=>{
   const {code,seat,age,name,token}=msg||{};
   if(socket.data.r||!Number.isInteger(seat)||seat<0||seat>5)return;
   const r=rooms.get(code);
-  if(!r||r.quiz||r.locked||r.seats[seat])return preview(socket,code,'That place was just taken. Choose another place.');
+  if(!r||!r.lobby||r.locked||r.seats[seat])return preview(socket,code,'That place was just taken. Choose another place.');
   if(![0,1,2].includes(age))return warn('Choose an age group to join.');
   if(typeof name!=='string'||!name.trim()||name.length>18||!tokens.includes(token))
    return warn('Enter a name and choose a character.');
@@ -148,40 +148,45 @@ io.on('connection',socket=>{
   bind(socket,r,i,m);
  });
  socket.on('command',msg=>{
-  const {r,seat}=socket.data;
+  const {r,seat:slot,m}=socket.data;
   if(!r||typeof msg?.action!=='string')return;
-  const a=msg.action,host=seat===-1;
+  // Tickets retain lobby slots. Commands and game views use compact player indices.
+  const a=msg.action,host=slot===-1;
+  const seat=host||r.lobby?slot:r.roster.indexOf(m);
+  if(!host&&seat<0)return;
   if(!host&&r.lobby&&/^age:[0-2]$/.test(a)){
    r.game.teams.flatMap(t=>t.members)[seat].age=Number(a.at(-1));
    return update(r);
   }
   if(host&&a==='end')return end(r);
+  if(msg.rev!==r.rev)return update(r);
+  if(host&&a==='lobby'&&(r.quiz?.phase==='finished'||r.game.phase==='win')){
+   r.game=r.lobbyGame;r.lobbyGame=null;r.roster=null;r.quiz=null;
+   r.lobby=true;r.rev++;r.last=Date.now();return update(r);
+  }
   if(r.quiz){
-   if(msg.rev!==r.rev)return update(r);
-   if(host&&a==='lobby'&&r.quiz.phase==='finished'){
-    r.quiz=null;r.lobby=true;r.rev++;r.last=Date.now();return update(r);
-   }
    const result=playQuiz(r.game,r.quiz,seat,a);
    if(!result)return;
    if(result==='advance')r.rev++;
    r.last=Date.now();return update(r,'quiz');
   }
-  if(!host&&a==='leave'){drop(r,seat);return update(r)}
-  if(host&&/^release:[0-5]$/.test(a)){drop(r,+a.at(-1));return update(r)}
-  if(host&&a==='lock'){r.locked=!r.locked;return update(r)}
-  if(msg.rev!==r.rev)return update(r);
-  if(host&&r.lobby&&a==='together'){
-   r.quiz=startQuiz(r.game,r.seats);
-   if(!r.quiz)return warn(r.seats.filter(s=>s?.socket).length<2
-    ?'Connect at least two phones to play together.'
-    :'No fresh rounds for these age groups. Close the room to review question history.');
-   r.lobby=false;
-  }
-  else if(host&&r.lobby&&a==='begin')r.lobby=false;
-  else if(host&&a==='again'&&r.game.phase==='win'){
-   r.game=newMatch({players:r.game.teams.flatMap(t=>t.members),mode:r.game.teams.length,target:r.game.target},r.game.used);
+  if(r.lobby&&!host&&a==='leave'){drop(r,seat);return update(r)}
+  if(r.lobby&&host&&/^release:[0-5]$/.test(a)){drop(r,+a.at(-1));return update(r)}
+  if(r.lobby&&host&&a==='lock'){r.locked=!r.locked;return update(r)}
+  if(host&&r.lobby&&(a==='begin'||a==='together')){
+   const roster=r.seats.filter(m=>m?.socket);
+   if(roster.length<2)return warn('Connect at least two players to start.');
+   // Share question history with the lobby but isolate all match progress.
+   const teams=joinedTeams(r.game.teams,r.seats.map(m=>!!m?.socket));
+   const game={...r.game,teams:structuredClone(teams)};
+   if(a==='together'){
+    r.quiz=startQuiz(game,roster);
+    if(!r.quiz)return warn('No fresh rounds for these age groups. Close the room to review question history.');
+   }
+   r.seats.forEach((m,i)=>{if(m&&!m.socket)drop(r,i)});
+   r.lobbyGame=r.game;r.game=game;r.roster=roster;r.lobby=false;
   }else{
-   const g=r.game,active=g.turn*g.teams[0].members.length+g.teams[g.turn].index;
+   const g=r.game,active=activeSeat(g);
    if(r.lobby||(!host&&(seat!==active||a==='next'||!r.host.socket)))return;
    const rules=engine(g,bank),now=Date.now();
    if(rules.expire(now)){r.rev++;return update(r,'timeout')}
