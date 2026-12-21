@@ -98,6 +98,24 @@ function findRoom(){
 }
 function lobby(){
  const link=links[linkIndex],players=g.teams.flatMap(t=>t.members);
+ const online=room.status.map(x=>x==='online'),count=online.filter(Boolean).length;
+ const sides=room.lobby?joinedTeams(g.teams,online):g.teams;
+ const format=sides.some(t=>t.members.length>1)?sides.length+' teams':'Individuals';
+ const disabled=count<2?'disabled':'';
+ const places=players.map((p,i)=>{
+  const side=sides.find(t=>t.members.includes(p));
+  const group=side?.number?'Team '+side.number+' · ':'';
+  const status=online[i]?'Connected':'Away';
+  if(room.status[i]==='open')return '';
+  return `<div><span>${name(p)}<br><span class="groupLabel">${group}${levels[p.age]}</span></span>
+   ${room.lobby?btn('release:'+i,status+' · Release'):status}</div>`;
+ }).join('');
+ if(!room.lobby){
+  main.innerHTML=`<section class="card lobby"><h3>Room ${room.code}</h3>
+   <div class="places">${places}</div><p>Players can reconnect using their original tab.</p>
+   <div class="actions">${btn('end','Close room')}${btn('backgame','Back to game','primary')}</div></section>`;
+  return;
+ }
  main.innerHTML=`<section class="card lobby"><small>Phone controllers</small><h3>Room <strong>${room.code}</strong></h3>
  <div class="columns"><div>${link?`<img alt="Scan to join room ${room.code}" width="185" height="185" src="${link.image}"><p>Scan or open <b>${esc(new URL(link.url).origin)}</b> and choose Join a room.</p>
  ${links.length>1?btn('address','Change network address'):''}`:'<p>Enter your Mac’s Wi-Fi address below to generate a QR code.</p>'}
@@ -105,14 +123,16 @@ function lobby(){
  <p>On your Mac, go to System Settings → Wi-Fi → Details → TCP/IP. Enter the IPv4 address.</p>
  <input id="wifi" aria-label="Wi-Fi IPv4 address" placeholder="192.168.1.25" maxlength="15">
  ${btn('wifi','Update QR code')}</details>`:''}</div>
- <div><div class="places">${players.map((p,i)=>`<div><span>${name(p)}<br><span class="groupLabel">${levels[p.age]}</span></span>${room.status[i]==='open'?'<small>Open</small>':btn('release:'+i,room.status[i]==='away'?'Away · Release':'✓ In · Release')}</div>`).join('')}</div>
- <p>Use the same Wi-Fi at home. The board game also works with shared devices.</p></div></div>
- ${room.lobby?`<div class="quizInvite"><strong>Everyone answers</strong> · up to ${cats.length*2} rounds · 1 phone per player<br>One point per correct answer. Team scores are averaged per player.<br><button class="primary" data-act="together" ${room.status.filter(x=>x==='online').length<2?'disabled':''}>Everyone answers · ${room.status.filter(x=>x==='online').length} connected</button><div>Only connected players take part. Minimum 2.</div></div>`:''}
- <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}${room.lobby?btn('begin','Start board game →'):btn('backgame','Back to game','primary')}</div></section>`;
+ <div><h3>${count} of 6 connected</h3><div class="places">${places||'Waiting for players…'}</div>
+ <p>${count<2?'At least two players need to join.':count+' players · '+format}</p></div></div>
+ <div class="quizInvite">Only connected players take part. One phone per player.
+ <div class="actions"><button class="primary" data-act="together" ${disabled}>Everyone answers</button>
+ <button data-act="begin" ${disabled}>Start board game →</button></div></div>
+ <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}</div></section>`;
 }
 function controller(){
  const me=g.teams.flatMap(t=>t.members)[room.seat],mine=room.active===room.seat;
- const own=g.teams[Math.floor(room.seat/g.teams[0].members.length)];
+ const own=g.teams.find(t=>t.members.includes(me));
  const title=`<small>Room ${room.code}</small><h3>${name(me)}</h3><div class="groupLabel">${levels[me.age]}</div><div>${dots(own)}</div>`;
  let body;
  if(!room.hostOnline)body='<p>Waiting for the host to reconnect…</p>';
@@ -129,10 +149,10 @@ function controller(){
   const q=g.q;
   body=`${timerBar(q.deadline,q.age)}<p>${g.final?'Grand final · ':''}${cats[q.c]}</p>${q.picture?'<div class="picture">'+q.picture+'</div>':''}<h3>${q.title}</h3><div class="grid">${q.options.map((v,i)=>btn('answer:'+i,v)).join('')}</div>${currentRules().canSwap()?btn('swap','↻ Swap question (1)'):''}`;
  }
- main.innerHTML=`<section class="card remote">${title}<div class="control">${body}</div>${btn('leave','Leave room')}</section>`;
+ main.innerHTML=`<section class="card remote">${title}<div class="control">${body}</div>${room.lobby?btn('leave','Leave room'):''}</section>`;
 }
 function standings(quiz){
- const people=g.teams.flatMap(t=>t.members),individual=g.teams.length===6;
+ const people=g.teams.flatMap(t=>t.members),individual=individuals();
  const final=quiz.phase==='finished';
  const rows=rankRows(g.teams.flatMap((_,side)=>{
   const members=quiz.players.filter(p=>p.side===side);
@@ -144,7 +164,7 @@ function standings(quiz){
  const number=n=>Number(n.toFixed(2));
  const list=rows.map(({side,members,score,before,rank,change},index)=>{
   const mine=members.some(p=>p.seat===room.seat);
-  const title=individual?name(people[members[0].seat]):'Team '+(side+1);
+  const title=individual?name(people[members[0].seat]):teamName(side);
   const details=members.map(p=>{
    const who=individual?'':name(people[p.seat])+' · ';
    if(final)return individual?'':who+p.points+' pts';
@@ -178,14 +198,14 @@ function drawQuiz(host){
  let body;
  if(quiz.phase==='finished'){
   body=`<small>Everyone answers</small><h2>Final scores</h2>${standings(quiz)}
-  <p>${g.teams.length===6?'One point per correct answer.':'Teams are ranked by average points per player.'} Tied leaders share the win.</p>
+  <p>${individuals()?'One point per correct answer.':'Teams are ranked by average points per player.'} Tied leaders share the win.</p>
   ${host?btn('lobby','Return to lobby','primary'):'<p>Waiting for the host…</p>'}`;
  }else if(host){
   const open=quiz.phase==='open';
   const cards=open?quiz.players.map(p=>{
    const person=people[p.seat];
    const status=p.timedOut?'Time’s up':p.locked?'✓ Locked in':room.status[p.seat]==='online'?'Thinking…':'Reconnecting…';
-   return `<div class="playerStatus"><b>${name(person)}</b><div>${g.teams.length===6?'':'Team '+(p.side+1)+' · '}${status} · ${p.points} pts</div></div>`;
+   return `<div class="playerStatus"><b>${name(person)}</b><div>${individuals()?'':teamName(p.side)+' · '}${status} · ${p.points} pts</div></div>`;
   }).join(''):'';
   const key=[...new Map(quiz.players.map(p=>[people[p.seat].age,p])).entries()]
    .map(([age,p])=>`<p><b>${levels[age]}</b> · ${p.picture||''} ${p.title}<br><strong>${p.correct}</strong></p>`).join('');
@@ -221,7 +241,7 @@ function drawRoom(){
 function drawRoomContent(){
  const host=room.seat===-1;
  headerButton.textContent='Room '+room.code;
- banner.innerHTML=host&&!room.lobby&&!panel?btn('manage','Room '+room.code+' · '+room.status.filter(x=>x==='online').length+'/6 phones · Manage'):'';
+ banner.innerHTML=host&&!room.lobby&&!panel?btn('manage','Room '+room.code+' · '+room.status.filter(x=>x==='online').length+'/'+room.status.length+' phones · Manage'):'';
  if(room.quiz){
   banner.innerHTML=host?btn('end','Close room'):'';
   return drawQuiz(host);
@@ -232,7 +252,7 @@ function drawRoomContent(){
  const exit=main.querySelector('[data-act="home"]');
  if(exit)exit.remove();
  const replay=main.querySelector('[data-act="setup"]');
- if(replay){replay.dataset.act='again';replay.textContent='Play again with this room'}
+ if(replay){replay.dataset.act='lobby';replay.textContent='Return to lobby'}
 }
 function networkClick(action){
  if(['rules','close','sound','full'].includes(action))return false;
@@ -250,7 +270,7 @@ function networkClick(action){
   if(action.startsWith('release:')&&!confirm('Free this player’s place for another phone?'))return true;
   socket.emit('command',{action,rev:room.rev});return true;
  }
- if(action==='host'){notice('');setup();return true}
+ if(action==='host'){notice('');setup(true);return true}
  if(action==='join'){joinForm();return true}
  if(action==='find'){findRoom();return true}
  if(action==='refresh'){socket.emit('list',joinCode);return true}

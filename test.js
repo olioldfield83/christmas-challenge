@@ -183,3 +183,16 @@ assert.match(table,/1\.5<span class="gain">\+0\.5/);
 assert(!table.includes('Team 3'));
 assert.match(run("sample.players[1].points=2;sample.phase='finished';standings(sample)"),/Shared victory/);
 console.log('Team averages, personal highlight and shared victory passed');
+
+// The phone lobby previews the same roster that the server will start.
+run(`setup(true);g=newMatch(draft);room={lobby:true,code:'1234',status:['open','online','open','open','open','open']};lobby()`);
+assert.match(element.innerHTML,/data-act="begin" disabled/);
+assert.match(element.innerHTML,/data-act="together" disabled/);
+run("room.status[5]='online';lobby()");
+assert.match(element.innerHTML,/2 players · Individuals/);
+assert(!element.innerHTML.includes('Player 1'));
+assert(!element.innerHTML.includes('disabled'));
+run("draft.mode=3;g=newMatch(draft);room.status[0]='online';lobby()");
+assert.match(element.innerHTML,/3 players · 2 teams/);
+assert.match(element.innerHTML,/Team 3/);
+console.log('Phone lobby preview and start controls passed');

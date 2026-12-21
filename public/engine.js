@@ -6,12 +6,27 @@ const tokens=['🎅','⛄','🦌','🐧','🧝','🍪','🐻‍❄️','🎁','�
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
+function newSide(members){
+ return {members,index:0,pos:0,won:[],swap:true,points:0};
+}
 function newMatch(draft,history=[]){
  const size=6/draft.mode;
  const players=draft.players.map((p,i)=>({token:p.token,age:p.age,name:p.name.trim()||'Player '+(i+1)}));
- return {target:draft.target,turn:0,used:[...new Set(history)],phase:'board',teams:Array.from({length:draft.mode},(_,i)=>({
- members:players.slice(i*size,(i+1)*size),index:0,pos:0,won:[],swap:true,points:0
- }))};
+ return {target:draft.target,turn:0,used:[...new Set(history)],phase:'board',teams:Array.from({length:draft.mode},(_,i)=>newSide(players.slice(i*size,(i+1)*size)))};
+}
+// Keep lobby order and team numbers, even when entire teams are absent.
+function joinedTeams(teams,connected){
+ let seat=0;
+ const groups=teams.map((t,i)=>({...t,number:i+1,
+  members:t.members.filter(()=>connected[seat++])
+ })).filter(t=>t.members.length);
+ const players=groups.flatMap(t=>t.members);
+ if(groups.length>1&&groups.length<players.length)return groups;
+ // If there is no opposing team, play as individuals.
+ return players.map(p=>newSide([p]));
+}
+function activeSeat(g){
+ return g.teams.slice(0,g.turn).reduce((n,t)=>n+t.members.length,g.teams[g.turn].index);
 }
 function engine(g,bank){
 const team=()=>g.teams[g.turn],player=()=>team().members[team().index];
@@ -99,4 +114,4 @@ function next(){
  }
  return {move,expire,destinations,canSwap,allowed,player};
 }
-if(typeof module!=='undefined')module.exports={newMatch,engine,tokens,pick,shuffle,questionMs};
+if(typeof module!=='undefined')module.exports={joinedTeams,activeSeat,newMatch,engine,tokens,pick,shuffle,questionMs};

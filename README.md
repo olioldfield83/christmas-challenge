@@ -5,10 +5,18 @@
 1. Open Terminal in the project folder (the one containing package.json). Use Node.js 22 or 24 with npm.
 2. Run `npm ci` once with internet access. Run `npm run dev` each time you play.
 3. On the Mac open http://localhost:3001 and select **Host with phones**. Connect the Mac to the TV if you like. Keep the Mac awake and leave Terminal running. Opening the HTML file directly will not start the multiplayer server.
-4. Set names and ages, choose a board game length and choose **Open phone lobby**. Leave some seats without phones if needed.
-5. Connect phones to the same home Wi-Fi. Scan the QR code with the phone camera, open the link and pick your seat, enter a nickname, choose a character and select Junior (7–9), Challenger (10–13) or Adult. You can change this in the lobby before the host starts. Players without phones use the host’s choice. A question already drawn before a late join stays on screen until answered or timed out. Alternatively type the network URL shown under the QR code on the phone, choose **Join a room** and enter the four digits. Never type localhost on a phone.
-6. Choose **Everyone answers** for the simultaneous quiz below. For the original game, choose **Start board game**. Players roll, choose a category and answer on their turn. The TV host advances after every result and can operate any turn. Choose **Manage** on the TV to unlock joining or release a seat. A player may join mid-match.
-7. Use **Play again** to reuse the room after a win. Close the room when done and stop the server with Ctrl+C.
+4. Choose Individuals (default), Pairs or Two teams and a board game length. Choose **Open phone lobby**. Seat names, characters and ages are optional.
+5. Connect phones to the same home Wi-Fi. Scan the QR code with the phone camera, open the link and pick your seat, enter a nickname, choose a character and select Junior (7–9), Challenger (10–13) or Adult. You can change this in the lobby before the host starts. Alternatively type the network URL shown under the QR code on the phone, choose **Join a room** and enter the four digits. Never type localhost on a phone.
+6. Choose **Everyone answers** for the simultaneous quiz below. For the original game, choose **Start board game**. Players roll, choose a category and answer on their turn. The TV host advances after every result and can operate any turn. Choose **Manage** to see who is connected.
+7. Use **Return to lobby** to update the line-up before the next game. Close the room when done and stop the server with Ctrl+C.
+
+## Who plays
+
+Both phone modes use just the 2–6 players connected when the host starts. The host screen does not count. Empty seats and phones marked Away get no turns or scores. Players can choose any available seats, even if they are not next to each other.
+
+In team modes, pick seats on the desired teams. Empty teams drop out. If everyone picks the same team or each person is on a separate team, the lobby shows Individuals. Otherwise teams keep their chosen numbers and may have different sizes.
+
+Once play begins the line-up stays fixed. A disconnected player can reconnect in the same tab without losing their seat. New players can join in the lobby between games.
 
 ## Timed questions
 
@@ -38,12 +46,12 @@ On the board, ranks follow baubles collected. The grand final still decides the 
 
 - If a phone cannot load the game, check both devices are on the same home network. Guest networks may block connections between devices. If macOS asks about Node receiving incoming connections, allow the game on your trusted network.
 - If no QR code appears, use **Set Wi-Fi address** and enter your Mac’s local IPv4 address. A Mac may have several addresses. Use **Change network address** in the lobby to choose the Wi-Fi address listed in Mac network settings. You can also open the game on your Mac via its Wi-Fi address before creating a room or specify `LAN_IP=192.168.1.25 npm run dev` with your own address.
-- A brief disconnection or a refresh in the same tab keeps your place. If the tab is closed, ask the host to release your seat and unlock joining, then scan again. Keep the host tab open. The room exists in server memory and expires after four idle hours or a server restart. Single-screen saves remain separate in browser storage.
+- A brief disconnection or a refresh in the same tab keeps your place. If the tab is closed, ask the host to release your seat in the lobby before the next game, then scan again. Keep the host tab open. The room exists in server memory and expires after four idle hours or a server restart. Single-screen saves remain separate in browser storage.
 - Use nicknames. This is a family game for a trusted group. The short code lets others find open seats, so lock joining once everyone is in. The local server listens on the network while running. The question pack is available for single-screen play and is not secret.
 
 ## Phone profiles and question bank
 
-Choose an open place on the team you want. Type up to 18 characters, choose one of the available character icons and select your age group. Tap Join game. Connected phones and places named by the host keep their characters. Choosing the character of an unclaimed default place swaps its icon with yours. If another player takes your choice first, select a free place and character again. The host can release a place to allow a new phone to take it.
+Choose an open place on the team you want. Type up to 18 characters, choose one of the available character icons and select your age group. Tap Join game. Connected phones and places named by the host keep their characters. Choosing the character of an unclaimed default place swaps its icon with yours. If another player takes your choice first, select a free place and character again. In the lobby the host can release a place to allow a new phone to take it.
 
 There are 900 questions across ten categories, each with 25 Junior, 25 Challenger and 40 Adult questions. Open **Question history** on the home screen to see how many questions remain in each category and age group.
 

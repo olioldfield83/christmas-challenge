@@ -3,10 +3,10 @@ const bank=require('./public/questions');
 const {pick,shuffle,questionMs}=require('./public/engine');
 
 function startQuiz(game,seats){
- const size=game.teams[0].members.length;
  const participants=[];
- seats.forEach((member,seat)=>{
-  if(member?.socket)participants.push({seat,side:Math.floor(seat/size),points:0,streak:0});
+ const sides=game.teams.flatMap((t,side)=>t.members.map(()=>side));
+ sides.forEach((side,seat)=>{
+  if(seats[seat]?.socket)participants.push({seat,side,points:0,streak:0});
  });
  if(participants.length<2)return null;
  // Schedule only rounds with a fresh question for every participating age.
