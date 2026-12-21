@@ -361,3 +361,30 @@ console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and h
  assert.equal(startQuiz(match,seats,[],false,[],false,null,run('usedCards()')).order.length,5);
 }
 console.log('Custom settings, all 135 special clues, history and awards passed');
+
+// A reveal should never play a cue, even on the final question.
+{
+ const cues=[],events={};
+ Object.assign(env,{io:()=>({on:(key,fn)=>events[key]=fn,connect(){}}),window:{scrollTo(){}},recordCue:cue=>cues.push(cue)});
+ run(`drawRoom=()=>{};festive=recordCue;chime=recordCue;playClip=()=>recordCue('music');
+  room={rev:0};connect()`);
+ let rev=0;
+ const send=(quiz,game={},action='next')=>events.state({rev:++rev,seat:-1,quiz,game,action});
+ for(const selection of ['yes','no']){
+  const game={phase:'quiz',q:{selection,answers:['yes']}};
+  env.boardGame=game;
+  run("g=boardGame;effects('answer')");
+  send(null,game,'answer');
+ }
+ for(const round of [1,2])for(const earned of [0,1]){
+  send({phase:'results',round,total:2,players:[{earned}]});
+ }
+ assert.deepEqual(cues,[]);
+ send({phase:'open',round:1});
+ send({phase:'open',round:2,music:true});
+ send({phase:'wager'});
+ send({phase:'finished'});
+ send(null,{phase:'win'});
+ assert.deepEqual(cues,['bells','music','roll','win','win']);
+}
+console.log('Silent answer reveals, music and celebration cues passed');

@@ -139,7 +139,6 @@ function festive(cue){
    if(roll)tone(145+Math.random()*30,t,.09,.1+.2*x);
   }
  }
- if(cue==='applause')noise(122,false);
  if(cue==='roll')noise(23,true);
  if(cue==='bells')for(const t of [0,.1,.27,.37,.54]){
   for(const hz of [1046,1568,2093,2780,3318])tone(hz*(1+Math.random()*.012),t,.28,.083);
