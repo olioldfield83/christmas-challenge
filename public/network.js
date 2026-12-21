@@ -35,8 +35,8 @@ function connect(){
   clockOffset??=state.serverNow-Date.now();
   const changed=room&&room.rev!==state.rev;
   // Another phone locking in must not replace buttons under a player's finger.
-  const keepButtons=!changed&&state.seat>=0&&state.quiz?.phase==='open'&&
-   room?.quiz?.phase==='open'&&room.hostOnline===state.hostOnline&&
+  const keepButtons=!changed&&state.seat>=0&&['open','wager'].includes(state.quiz?.phase)&&
+   room?.quiz?.phase===state.quiz.phase&&room.hostOnline===state.hostOnline&&
    state.quiz.players.some(p=>p.seat===state.seat&&!p.locked&&!p.timedOut);
   if(state.seat===-1&&state.history)rememberQuestions(state.history);
   room=state;g=state.game;
@@ -50,7 +50,7 @@ function connect(){
   if(!state.lobby)notice('');
   drawRoom();
   // Reading the standings can leave a phone scrolled past the next timer.
-  if(changed&&(state.quiz?.phase==='open'||(g.phase==='quiz'&&g.q.selection===null)))window.scrollTo(0,0);
+  if(changed&&(['open','wager'].includes(state.quiz?.phase)||(g.phase==='quiz'&&g.q.selection===null)))window.scrollTo(0,0);
   if(changed&&state.seat===-1)effects(state.action);
  });
  socket.on('ended',message=>{
@@ -175,8 +175,12 @@ function standings(quiz){
   const title=individual?name(people[members[0].seat]):teamName(side);
   const details=members.map(p=>{
    const who=individual?'':name(people[p.seat])+' · ';
+   if(final&&quiz.last){
+    const outcome=p.earned>0?'Correct +'+p.earned:(p.timedOut?'Time’s up ':'Incorrect ')+p.earned;
+    return who+'Wager '+p.wager+' · '+outcome+(individual?'':' · '+p.points+' pts');
+   }
    if(final)return individual?'':who+p.points+' pts';
-   const result=p.timedOut?'Time’s up':!p.locked?'Skipped':p.earned?'✓ Correct':'Incorrect';
+   const result=p.timedOut?'Time’s up':!p.locked?'Skipped':p.earned>0?'✓ Correct':'Incorrect';
    return who+result+responseStats(p.elapsed,p.streak);
   }).join('<br>');
   const badge=final&&rank<=3?['🥇','🥈','🥉'][rank-1]:'#'+rank;
@@ -185,28 +189,47 @@ function standings(quiz){
    <div><strong>${title}</strong> ${mine?'<span class="you">'+(individual?'You':'Your team')+'</span>':''}
    ${!final&&quiz.round>1?movement(change):''}
    ${details?'<div class="stats">'+details+'</div>':''}</div>
-   <b>${number(score)}${final?' / '+quiz.total:'<span class="gain">+'+number(score-before)+'</span>'}</b>
+   <b>${number(score)}${final?' pts':'<span class="gain">+'+number(score-before)+'</span>'}</b>
   </li>`;
  }).join('');
  const leaders=rows.filter(r=>r.rank===1).length;
  const heading=final?(leaders>1?'🏆 Shared victory':'🏆 Champion'):'Live leaderboard';
- return `<section class="leaders ${final?'podium':''}" aria-label="Standings">
+ return `<section class="leaders ${quiz.last&&final?'grandPodium':''} ${final?'podium':''}" aria-label="Standings">
   <h4>${heading}</h4><ol>${list}</ol>
   ${final?'':`<div class="legend">${individual?'Points':'Average points per player'} · + shows this round’s gain</div>`}
  </section>`;
+}
+
+function wagerScreen(quiz,host,mine,people,progress){
+ const timer=timerBar(quiz.players[0].deadline,2,'Choose your wager');
+ const title=`<small>🎅 Santa’s Final Gamble</small><h2>${icons[quiz.category]} ${cats[quiz.category]}</h2>`;
+ const rules='<p>Correct answers win 2 points plus your wager. Wrong or missed answers lose your wager. No wager means zero risk.</p>';
+ if(host)return title+timer+rules+progress+`<div class="statusGrid">${quiz.players.map(p=>
+  `<div class="playerStatus">${name(people[p.seat])}<div>${p.locked?'✓ Locked in':'Choosing…'}</div></div>`).join('')}</div><p>Wagers are private. The question opens automatically.</p>`;
+ const limit=Math.min(5,mine.points);
+ const choices=Array.from({length:limit+1},(_,i)=>btn('wager:'+i,String(i))).join('');
+ return title+timer+`<p>${name(people[mine.seat])} · ${mine.points} pts</p>`+(mine.locked?
+  `<div class="result">🔒 Wager locked · ${mine.wager} pts</div>${progress}`:
+  rules+`<strong>${limit?'Tap a number to lock in your wager':'You can still earn 2 points. Tap 0 to continue.'}</strong><div class="wagers">${choices}</div>`);
 }
 
 function drawQuiz(host){
  const quiz=room.quiz,people=g.teams.flatMap(t=>t.members);
  const mine=quiz.players.find(p=>p.seat===room.seat);
  const total=quiz.players.length,locked=quiz.players.filter(p=>p.locked).length;
- const heading=`<small>${quiz.musicOnly?'Music quiz':'Everyone answers'} · Round ${quiz.round} of ${quiz.total}</small>
+ const stage=quiz.finalRound?`🎅 Santa’s Final Gamble · ${quiz.finalRound} of ${quiz.finalCount} · Double points`:
+  `${quiz.musicOnly?'Music quiz':'Everyone answers'} · Round ${quiz.round} of ${quiz.total-quiz.finalCount}`;
+ const heading=`<small>${stage}</small>
  <h3>${quiz.music?'🎵 Name that tune':icons[quiz.category]+' '+cats[quiz.category]}</h3>`;
  const progress=`<p class="progress">${locked} of ${total} locked in</p>`;
  let body;
- if(quiz.phase==='finished'){
+ const normalEnd=quiz.total-quiz.finalCount;
+ const nextLabel=quiz.last?'Reveal podium →':quiz.round===quiz.total?'Final scores →':
+  quiz.round===quiz.total-1&&quiz.finalCount?'Place wagers →':quiz.round===normalEnd?'Santa’s Final Gamble →':'Next round →';
+ if(quiz.phase==='wager')body=wagerScreen(quiz,host,mine,people,progress);
+ else if(quiz.phase==='finished'){
   body=`<small>${quiz.musicOnly?'Name that tune':'Everyone answers'}</small><h2>Final scores</h2>${standings(quiz)}
-  <p>${individuals()?'One point per correct answer.':'Teams are ranked by average points per player.'} Tied leaders share the win.</p>
+  <p>${individuals()?'Highest score wins.':'Teams are ranked by average points per player.'} Tied leaders share the win.</p>
   ${host?btn('lobby','Return to lobby','primary'):'<p>Waiting for the host…</p>'}`;
  }else if(host){
   const open=quiz.phase==='open';
@@ -224,15 +247,15 @@ function drawQuiz(host){
    timers.set(p.deadline,timerBar(p.deadline,age));
   }
   const listen=quiz.music&&open?btn('replaySong',playing?'↻ Replay clip':'▶ Play clip','primary'):'';
-  body=heading+listen+(open?[...timers.values()].join('')+progress+`<div class="statusGrid">${cards}</div><p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${btn('reveal','Reveal early')}`:
-   `<div class="recap"><div class="key">${key}${btn('next',quiz.round===quiz.total?'Final scores →':'Next round →','primary')}</div>${standings(quiz)}</div>`);
+  body=heading+listen+(open?[...timers.values()].join('')+progress+`<div class="statusGrid">${cards}</div><p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${quiz.last?'':btn('reveal','Reveal early')}`:
+   `<div class="recap"><div class="key">${key}${btn('next',nextLabel,'primary')}</div>${quiz.last?'<div class="mystery">🏆<h3>Who won?</h3><p>Wagers and scores are locked.</p></div>':standings(quiz)}</div>`);
  }else{
   const prompt=`${mine.picture?'<div class="picture">'+mine.picture+'</div>':''}<h3>${mine.title}</h3>`;
   const answers=mine.options.map((v,i)=>btn('submit:'+i,esc(v))).join('');
-  const result=mine.timedOut?'Time’s up':!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +1':'Incorrect';
-  body=heading+`<p>${name(people[mine.seat])} · ${mine.points} ${mine.points===1?'pt':'pts'}</p>`+prompt;
+  const result=mine.timedOut?'Time’s up':!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +'+mine.earned:'Incorrect';
+  body=heading+`<p>${name(people[mine.seat])} · ${mine.points} ${mine.points===1?'pt':'pts'}${quiz.last?' · Wager '+mine.wager:''}</p>`+prompt;
   if(quiz.phase==='results'){
-   body+=`<div class="result">${result}</div><p>Your answer · ${esc(mine.chosen??'Skipped')}<br>Correct answer · ${esc(mine.correct)}</p>${standings(quiz)}`;
+   body+=`<div class="result">${result}</div><p>Your answer · ${esc(mine.chosen??'Skipped')}<br>Correct answer · ${esc(mine.correct)}</p>${quiz.last?'<p>Watch the host screen for the podium…</p>':standings(quiz)}`;
   }else if(mine.timedOut){
    body+='<div class="result">Time’s up!</div><p>Waiting for the other players…</p>';
   }else if(mine.locked){

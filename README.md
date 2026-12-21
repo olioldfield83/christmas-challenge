@@ -28,23 +28,33 @@ The server must receive answers before the deadline. Refreshing, disconnecting o
 
 ## Everyone answers
 
-Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The quiz has up to 20 trivia questions, normally two per category, plus up to two music clips by default. The board game bauble target does not affect quiz length.
+Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. A full quiz has 20 regular trivia questions, up to two optional music clips and five final questions. The board game bauble target does not affect quiz length.
 
 Everyone answers at once. Each age group receives its own question in the same category. Options are shuffled per phone. A tap locks in the first answer. The TV shows progress until all answers are in. The host can choose **Reveal early** to count outstanding answers as skips. Refresh the same tab to reconnect with a locked answer intact.
 
-Correct answers score one point, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After the last round, choose **Final scores** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
+Regular answers score one point when correct, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After the final answer, choose **Reveal podium** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
+
+### Santa’s Final Gamble
+
+The final five trivia questions are worth two points each. If the question bank is running low, the game keeps at least one regular trivia question and uses up to five fresh questions for the finale. No suitable questions left means no finale.
+
+On the last question everyone sees the category first. Each player gets 20 seconds to tap a private wager from zero to five points, capped at their own score. The host sees who has locked in. Any missing wager defaults to zero. Once all wagers are in or time expires, everyone gets 20 seconds to answer.
+
+- Correct answers earn two points plus the wager.
+- Wrong or missed answers lose only the wager. With a zero wager a correct answer still earns two points.
+- The host cannot reveal this question early. The answer appears first, then **Reveal podium** shows each wager and the final scores. Team averages include the individual gains and losses.
 
 ## Name that tune
 
 Choose **Host with phones** and **Open phone lobby**. Turn on the host speakers, connect 2–6 players and choose **Name that tune** for a standalone music quiz. **Everyone answers** also adds up to two listening questions unless you untick the music option. Board games keep their existing text-based Music category.
 
 - The game includes eight traditional Christmas melodies played with synthesised bells. No files or music subscription are needed.
-- The host plays each tune for up to 20 seconds. Replay restarts the clip without extending the timer. The music stops on reveal. Phones show three choices for Juniors and four for other players. Scoring is the same as Everyone answers.
+- The host plays each tune for up to 20 seconds. Replay restarts the clip without extending the timer. The music stops on reveal. Phones show three choices for Juniors and four for other players. Standalone music rounds award one point per correct answer and have no wager.
 - Played titles are remembered separately from trivia questions on this browser. Choose **Reset music history** in the lobby to use them again.
 
 ## Live leaderboard
 
-After each reveal, the host and phones show the current standings. In Everyone answers, the gold number is the total and the smaller + figure is the latest round’s gain. Arrows show changes since the previous round. Equal scores share a place. Team averages are ranked before rounding. Each phone highlights its player or team.
+After each regular reveal, the host and phones show the current standings. In Everyone answers, the gold number is the total and the smaller + figure is the latest round’s gain. Arrows show changes since the previous round. Equal scores share a place. Team averages are ranked before rounding. Each phone highlights its player or team.
 
 Answer times run from the server opening a question to receiving the answer, so they include network delay. Speed never affects points. A flame marks two or more consecutive correct answers by a player. A wrong answer, skip or timeout resets their streak.
 

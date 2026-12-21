@@ -40,12 +40,12 @@ function issue(){return randomBytes(24).toString('hex')}
 function schedule(r){
  clearTimeout(r.alarm);r.alarm=null;
  const g=r.game;
- const deadline=r.quiz?.phase==='open'
+ const deadline=r.quiz?.phase==='wager'?r.quiz.wagerDeadline:r.quiz?.phase==='open'
   ?Math.min(...r.quiz.participants.filter(pending).map(p=>p.deadline))
   :g.phase==='quiz'&&g.q.selection===null?g.q.deadline:Infinity;
  if(!Number.isFinite(deadline))return;
  r.alarm=setTimeout(()=>{
-  const change=r.quiz?expireQuiz(r.quiz):engine(g,bank).expire()&&'advance';
+  const change=r.quiz?expireQuiz(r.quiz,Date.now(),g):engine(g,bank).expire()&&'advance';
   if(!change)return schedule(r);
   if(change==='advance')r.rev++;
   update(r,'timeout');
