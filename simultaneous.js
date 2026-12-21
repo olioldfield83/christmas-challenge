@@ -9,10 +9,26 @@ function startQuiz(game,seats){
   if(member?.socket)participants.push({seat,side:Math.floor(seat/size),points:0});
  });
  if(participants.length<2)return null;
- const categories=bank.map((_,i)=>i);
- const first=shuffle(categories),second=shuffle(categories);
- if(first.at(-1)===second[0])[second[0],second[1]]=[second[1],second[0]];
- const quiz={participants,order:first.concat(second),index:0,used:new Set()};
+ // Schedule only rounds with a fresh question for every participating age.
+ // Do not mark future rounds used: the host might close the room early.
+ const people=game.teams.flatMap(t=>t.members);
+ const ages=[...new Set(participants.map(p=>people[p.seat].age))];
+ const used=new Set(game.used);
+ const capacity=bank.map(pack=>Math.min(...ages.map(age=>
+  pack.filter(q=>q.age===age&&!used.has(q.id)).length
+ )));
+ const order=[];
+ while(order.length<bank.length*2){
+  const pass=shuffle(capacity.map((_,i)=>i).filter(i=>capacity[i]>0));
+  if(!pass.length)break;
+  if(pass.length>1&&order.at(-1)===pass[0])[pass[0],pass[1]]=[pass[1],pass[0]];
+  for(const c of pass){
+   order.push(c);capacity[c]--;
+   if(order.length===bank.length*2)break;
+  }
+ }
+ if(!order.length)return null;
+ const quiz={participants,order,index:0};
  openRound(game,quiz);
  return quiz;
 }
@@ -24,9 +40,9 @@ function openRound(game,quiz){
  for(const player of quiz.participants){
   const age=people[player.seat].age;
   if(!byAge.has(age)){
-   const question=pick(bank[category].filter(q=>q.age===age&&!quiz.used.has(q.id)));
+   const question=pick(bank[category].filter(q=>q.age===age&&!game.used.includes(q.id)));
    byAge.set(age,question);
-   quiz.used.add(question.id);
+   game.used.push(question.id);
   }
   player.question=byAge.get(age);
   player.options=shuffle(player.question.answers);

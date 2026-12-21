@@ -12,11 +12,11 @@
 
 ## Everyone answers
 
-Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The quiz has 20 rounds, two per category, independent of the board game bauble target.
+Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The quiz has up to 20 rounds, normally two per category, independent of the board game bauble target.
 
 Everyone answers at once. Each age group receives its own question in the same category. Options are shuffled per phone. A tap locks in the first answer. The TV shows progress until all answers are in. The host can choose **Reveal early** to count outstanding answers as skips. Refresh the same tab to reconnect with a locked answer intact.
 
-Correct answers score one point, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After round 20, choose **Final scores** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
+Correct answers score one point, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After the last round, choose **Final scores** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
 
 ### Connection help
 
@@ -29,7 +29,16 @@ Correct answers score one point, with no speed bonus. A team’s score is the av
 
 Choose an open place on the team you want. Type up to 18 characters, choose one of the available character icons and select your age group. Tap Join game. Connected phones and places named by the host keep their characters. Choosing the character of an unclaimed default place swaps its icon with yours. If another player takes your choice first, select a free place and character again. The host can release a place to allow a new phone to take it.
 
-There are 900 questions across ten categories, each with 25 Junior, 25 Challenger and 40 Adult questions. A pool cycles after every question for that age and category has been used.
+There are 900 questions across ten categories, each with 25 Junior, 25 Challenger and 40 Adult questions. Open **Question history** on the home screen to see how many questions remain in each category and age group.
+
+### Avoiding repeats
+
+- Host from the same browser profile and address each time. Game modes share a list of asked question IDs in the host’s local storage. Restarting the server does not clear it. Use one host tab at a time. A different device, browser profile, port or site (including a move from localhost to Render) starts with separate history.
+- Questions count when drawn, including swaps, early reveals and grand finals. Resuming a live question shows it again without drawing another. Everyone in the same age group sees the same question in a simultaneous round. Players joining on their phones do not need their own history.
+- A board roll that hits an exhausted category offers other fresh destinations. A swap is unavailable if it would repeat a question. The final can switch categories. The game stops when no eligible question remains.
+- Everyone answers uses other available categories and may shorten the quiz. When there are no fresh rounds for all participating ages, the host gets a message instead of recycled questions.
+- **Reset history** asks for confirmation. This allows repeats again, except for a question currently open in a saved board game. Clearing the browser’s site data also clears history. Old single-screen saves contribute their recorded IDs. Earlier phone games did not retain a permanent record.
+- Keep IDs stable when updating the bank. Append questions within age blocks. Reordering existing entries changes position-based IDs.
 
 ## Family setup
 

@@ -2,7 +2,52 @@ const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog');
 const key='greatChristmas2026-v1';
 let g, draft, muted=false, audio;
 try {g=JSON.parse(localStorage.getItem(key));} catch {}
-const save=()=>{try{localStorage.setItem(key,JSON.stringify(g))}catch{}};
+// Keep the family's history separate from the resumable single-screen match.
+const historyKey='christmas-asked-v1';
+const knownIds=new Set(questions.flat().map(q=>q.id));
+const seen=new Set();
+function storageWarning(){
+ const warning=$('#storageWarning');
+ if(warning)warning.hidden=false;
+}
+function rememberQuestions(ids=[]){
+ try{
+  const stored=JSON.parse(localStorage.getItem(historyKey)||'[]');
+  for(const id of stored)if(knownIds.has(id))seen.add(id);
+ }catch{storageWarning()}
+ for(const id of ids)if(knownIds.has(id))seen.add(id);
+ try{localStorage.setItem(historyKey,JSON.stringify([...seen]))}catch{storageWarning()}
+ return [...seen];
+}
+rememberQuestions(g?.used);
+function save(){
+ g.used=rememberQuestions(g.used);
+ try{localStorage.setItem(key,JSON.stringify(g))}catch{storageWarning()}
+}
+function historyDialog(){
+ rememberQuestions();
+ const counts=questions.map(pack=>levels.map((_,age)=>
+  pack.filter(q=>q.age===age&&!seen.has(q.id)).length));
+ const row=(title,values)=>`<tr><th scope="row">${title}</th>${values.map(n=>`<td>${n}</td>`).join('')}</tr>`;
+ modal.innerHTML=`<h3>Question history</h3>
+ <p>${seen.size} asked · ${knownIds.size-seen.size} remaining on this host browser. Swapped and skipped questions count too.</p>
+ <table class="history"><caption>Questions remaining</caption>
+ <thead><tr><th>Category</th><th>Junior</th><th>Challenger</th><th>Adult</th></tr></thead>
+ <tbody>${cats.map((c,i)=>row(c,counts[i])).join('')}</tbody></table>
+ <div class="actions">${seen.size?btn('resetHistory','Reset history'):''}${btn('close','Done','primary')}</div>`;
+ modal.showModal();
+}
+function resetHistory(){
+ if(!confirm('Make previously asked questions available again in both modes? This cannot be undone.'))return;
+ // Keep an in-progress question excluded if the host resumes a board game.
+ const keep=g?.phase==='quiz'?[g.q.id]:[];
+ try{
+  if(g)localStorage.setItem(key,JSON.stringify({...g,used:keep}));
+  localStorage.setItem(historyKey,JSON.stringify(keep));
+ }catch{storageWarning();return}
+ if(g)g.used=keep;
+ seen.clear();modal.close();historyDialog();
+}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const btn=(a,t,c='')=>`<button data-act="${a}" class="${c}">${t}</button>`;
 function chime(...notes){
@@ -21,10 +66,10 @@ for(let i=0;i<65;i++){
 }
 
 function home(){
- main.innerHTML=`<section class="hero"><div class="kicker">✦ The Great ✦</div><h1>Christmas<br><em>Challenge</em></h1><div class="row">${g&&g.phase!=='win'?btn('resume','Resume game','primary')+btn('setup','New game'):btn('setup','Single screen')}</div><div class="actions">${btn('host','Host with phones','primary')}${btn('join','Join a room')}</div></section>`;
+ main.innerHTML=`<section class="hero"><div class="kicker">✦ The Great ✦</div><h1>Christmas<br><em>Challenge</em></h1><div class="row">${g&&g.phase!=='win'?btn('resume','Resume game','primary')+btn('setup','New game'):btn('setup','Single screen')}</div><div class="actions">${btn('host','Host with phones','primary')}${btn('join','Join a room')}${btn('history','Question history')}</div></section>`;
 }
 function rules(){
- modal.innerHTML=`<h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. There’s no speed bonus. The highest average per team wins after ${cats.length*2} rounds.</p><h3>Board game</h3><p>For phone play, choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
+ modal.innerHTML=`<h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. There’s no speed bonus. The highest average per team wins after up to ${cats.length*2} rounds.</p><h3>Board game</h3><p>For phone play, choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
  <p>Roll the die and choose a glowing stop in either direction. If you land on a colour you own, choose any missing colour. A six gives free choice too.</p>
  <p>Get the answer right to earn that bauble. Each side can swap one regular question per game. Take turns whether you get it right or wrong.</p>
  <p>Collect your target number of different colours to go straight to the tree. Get three right out of five to win. Miss out and you can try the final again on your next turn.</p>${btn('close','Got it','primary')}`;
@@ -36,7 +81,7 @@ function setup(){
 }
 function form(){
  const options=(a,k)=>a.map(([v,t])=>btn(k+':'+v,t,draft[k]===v?'chosen':'')).join('');
- main.innerHTML=`<section class="card"><div class="kicker">Mobile edition · 2.5</div><h3>Who’s playing?</h3>
+ main.innerHTML=`<section class="card"><div class="kicker">Mobile edition · 2.6</div><h3>Who’s playing?</h3>
  <div class="row">${options([[6,'Individuals'],[3,'Three pairs'],[2,'Two teams']],'mode')}</div>
  <p>Tap a character to change it. Open the phone lobby to let everyone answer at once.</p>
  ${draft.players.map((p,i)=>`<div class="line"><label for="p${i}">${draft.mode===6?'Solo':'Team '+(1+Math.floor(i*draft.mode/6))}</label>
@@ -48,7 +93,7 @@ function form(){
 function readForm(){
  document.querySelectorAll('.line').forEach((el,i)=>Object.assign(draft.players[i],{name:el.querySelector('input').value,age:+el.querySelector('select').value}));
 }
-function start(){g=newMatch(draft);chime(523,659,784);render()}
+function start(){g=newMatch(draft,rememberQuestions());chime(523,659,784);render()}
 const team=()=>g.teams[g.turn],player=()=>team().members[team().index];
 const name=p=>p.token+' '+esc(p.name);
 const label=(t,i)=>t.members.length===1?name(t.members[0]):t.members.map(p=>p.token).join('')+' Team '+(i+1);
@@ -56,9 +101,16 @@ const dots=t=>cats.map((c,i)=>`<i class="dot" title="${c}" style="--fill:${t.won
 function score(){
  return '<div class="score">'+g.teams.map((t,i)=>`<div class="${i===g.turn?'active':''}">${label(t,i)} · ${t.won.length}/${g.target}<br>${dots(t)}</div>`).join('')+'</div>';
 }
-const destinations=()=>engine(g).destinations();
+const currentRules=()=>engine(g,g.used?questions:undefined);
+const destinations=()=>currentRules().destinations();
+function empty(){
+ main.innerHTML=`<section class="card"><h3>No fresh questions left for this turn</h3>
+ <p>All eligible questions for ${levels[player().age]} have been asked. ${g.used?'Return home':'Close the room'} to review question history.</p>
+ ${g.used?btn('home','Return home','primary'):btn('end','Close room','primary')}</section>`;
+}
 function board(){
  const t=team(),choices=destinations(),ready=t.won.length>=g.target;
+ if(g.roll&&!ready&&!choices.length)return empty();
  main.innerHTML=`<section class="board">${score()}<div class="track">
  ${cats.map((c,i)=>{
  const live=choices.includes(i);
@@ -77,7 +129,7 @@ function quiz(){
  <div class="answers">${q.options.map((v,i)=>`<button data-act="answer:${i}" ${answered?'disabled':''} class="${!answered?'':v===q.answers[0]?'right':v===q.selection?'wrong':''}">${v}</button>`).join('')}</div>
  ${answered?`<div class="result">${ok?(f?'Correct!':'Correct! You earned a bauble.'):'The answer was '+q.answers[0]+'.'}</div>
  <div class="actions">${btn('next',f?(f.hits===3?'Light the tree':f.count-f.hits===3?'Pass the turn':'Next question'):t.won.length>=g.target?'Enter grand final':'Next turn →','primary')}</div>`:
- '<div class="actions">'+(!f&&t.swap?btn('swap','↻ Swap question (1)'):'')+btn('home','Save & exit')+'</div>'}
+ '<div class="actions">'+(currentRules().canSwap()?btn('swap','↻ Swap question (1)'):'')+btn('home','Save & exit')+'</div>'}
  </section>`;
 }
 function win(){
@@ -86,7 +138,7 @@ function win(){
  ${btn('setup','Play again','primary')}</section>`;
 }
 function render(){
- save();({board,quiz,win})[g.phase]();
+ save();({board,quiz,win,empty})[g.phase]();
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
@@ -94,6 +146,8 @@ document.addEventListener('click',e=>{
  if(typeof networkClick==='function'&&networkClick(b.dataset.act))return;
  switch(a){
  case 'home':home();break;
+ case 'history':historyDialog();break;
+ case 'resetHistory':resetHistory();break;
  case 'rules':rules();break;
  case 'close':modal.close();break;
  case 'sound':muted=!muted;b.textContent=muted?'Sound off':'Sound on';chime(784);break;
@@ -104,6 +158,7 @@ document.addEventListener('click',e=>{
  case 'start':readForm();if(!g||g.phase==='win'||confirm('Replace the saved game?'))start();break;
  case 'resume':render();break;
  default:
+ if(g)g.used=rememberQuestions(g.used);
  if(g&&engine(g,questions).move(b.dataset.act)){render();effects(a)}
  }
 });

@@ -34,6 +34,7 @@ function connect(){
   const keepButtons=!changed&&state.seat>=0&&state.quiz?.phase==='open'&&
    room?.quiz?.phase==='open'&&room.hostOnline===state.hostOnline&&
    state.quiz.players.some(p=>p.seat===state.seat&&!p.locked);
+  if(state.seat===-1&&state.history)rememberQuestions(state.history);
   room=state;g=state.game;
   if(keepButtons){notice('');return}
   if(state.quiz)panel=false;
@@ -99,7 +100,7 @@ function lobby(){
  ${btn('wifi','Update QR code')}</details>`:''}</div>
  <div><div class="places">${players.map((p,i)=>`<div><span>${name(p)}<br><span class="groupLabel">${levels[p.age]}</span></span>${room.status[i]==='open'?'<small>Open</small>':btn('release:'+i,room.status[i]==='away'?'Away · Release':'✓ In · Release')}</div>`).join('')}</div>
  <p>Use the same Wi-Fi at home. The board game also works with shared devices.</p></div></div>
- ${room.lobby?`<div class="quizInvite"><strong>Everyone answers</strong> · ${cats.length*2} rounds · 1 phone per player<br>One point per correct answer. Team scores are averaged per player.<br><button class="primary" data-act="together" ${room.status.filter(x=>x==='online').length<2?'disabled':''}>Everyone answers · ${room.status.filter(x=>x==='online').length} connected</button><div>Only connected players take part. Minimum 2.</div></div>`:''}
+ ${room.lobby?`<div class="quizInvite"><strong>Everyone answers</strong> · up to ${cats.length*2} rounds · 1 phone per player<br>One point per correct answer. Team scores are averaged per player.<br><button class="primary" data-act="together" ${room.status.filter(x=>x==='online').length<2?'disabled':''}>Everyone answers · ${room.status.filter(x=>x==='online').length} connected</button><div>Only connected players take part. Minimum 2.</div></div>`:''}
  <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}${room.lobby?btn('begin','Start board game →'):btn('backgame','Back to game','primary')}</div></section>`;
 }
 function controller(){
@@ -109,6 +110,7 @@ function controller(){
  let body;
  if(!room.hostOnline)body='<p>Waiting for the host to reconnect…</p>';
  else if(room.lobby)body=`<h3>✓ You’re in!</h3><p>You can change your age group until the host starts the match.</p>${ageChoices('age',me.age)}`;
+ else if(g.phase==='empty'||(g.phase==='board'&&g.roll&&!destinations().length))body='<p>No fresh questions left. Check the host screen.</p>';
  else if(g.phase==='win')body=`<h3>🏆 ${team().members.map(name).join(' & ')}</h3><p>Christmas champions!</p>`;
  else if(g.phase==='quiz'&&g.q.selection!==null)body=`<h3>${g.q.selection===g.q.answers[0]?'Correct!':'The answer was'}</h3><p>${g.q.answers[0]}</p><p>Waiting for the host to continue…</p>`;
  else if(!mine)body=`<p>It’s ${name(player())}’s turn.</p><p>Watch the TV. Your controls will appear here automatically.</p>`;
@@ -118,7 +120,7 @@ function controller(){
    '<h3>Your turn!</h3>'+btn('roll','⚄ Roll the die','primary');
  }else{
   const q=g.q;
-  body=`<p>${g.final?'Grand final · ':''}${cats[q.c]}</p>${q.picture?'<div class="picture">'+q.picture+'</div>':''}<h3>${q.title}</h3><div class="grid">${q.options.map((v,i)=>btn('answer:'+i,v)).join('')}</div>${!g.final&&own.swap?btn('swap','↻ Swap question (1)'):''}`;
+  body=`<p>${g.final?'Grand final · ':''}${cats[q.c]}</p>${q.picture?'<div class="picture">'+q.picture+'</div>':''}<h3>${q.title}</h3><div class="grid">${q.options.map((v,i)=>btn('answer:'+i,v)).join('')}</div>${currentRules().canSwap()?btn('swap','↻ Swap question (1)'):''}`;
  }
  main.innerHTML=`<section class="card remote">${title}<div class="control">${body}</div>${btn('leave','Leave room')}</section>`;
 }
@@ -187,7 +189,7 @@ function drawRoom(){
  }
  if(!host)return controller();
  if(room.lobby||panel)return lobby();
- ({board,quiz,win})[g.phase]();
+ ({board,quiz,win,empty})[g.phase]();
  const exit=main.querySelector('[data-act="home"]');
  if(exit)exit.remove();
  const replay=main.querySelector('[data-act="setup"]');
@@ -232,7 +234,7 @@ function networkClick(action){
  }
  if(action==='openphones'){
   if(!waiting&&connect()){
-   readForm();waiting=true;notice('Opening phone lobby…');socket.emit('create',draft);
+   readForm();waiting=true;notice('Opening phone lobby…');socket.emit('create',{...draft,history:rememberQuestions()});
   }
   return true;
  }
