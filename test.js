@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-const source=['questions','engine','game'].map(s=>fs.readFileSync('public/'+s+'.js','utf8')).join('\n');
+const source=['questions','engine','game','music'].map(s=>fs.readFileSync('public/'+s+'.js','utf8')).join('\n');
 let saved,handler;const store=new Map();
 const element={querySelectorAll:()=>[],style:{},append(){},animate(){}};
 const env=vm.createContext({
@@ -118,23 +118,23 @@ console.log('All 900 questions used exactly once across games. Exhaustion checks
 // Exercise exact boundaries without waiting for real time to pass.
 const {expireQuiz,quizView}=require('./simultaneous');
 const {questionMs}=require('./public/engine');
-assert.deepEqual([0,1,2].map(questionMs),[15000,15000,10000]);
+assert.deepEqual([0,1,2].map(questionMs),[20000,20000,20000]);
 const timed=newMatch(roster);
 const mixed=startQuiz(timed,seats);
 const [junior,challenger,adult]=mixed.participants;
 assert.equal(junior.deadline,challenger.deadline);
-assert.equal(junior.deadline-adult.deadline,5000);
+assert.equal(junior.deadline,adult.deadline);
 const correct=p=>'submit:'+p.options.indexOf(p.question.answers[0]);
 assert.equal(playQuiz(timed,mixed,0,correct(junior)),'locked');
 assert.equal(expireQuiz(mixed,adult.deadline-1),undefined);
-assert.equal(expireQuiz(mixed,adult.deadline),'locked');
-assert(adult.timedOut&&!challenger.timedOut);
-assert.equal(playQuiz(timed,mixed,2,correct(adult)),undefined);
-assert.equal(adult.answer,null);
+assert(!adult.timedOut&&!challenger.timedOut);
 assert(quizView(mixed,2).players.every(p=>!('correct' in p)));
 assert.equal(playQuiz(timed,mixed,1,correct(challenger)),'locked');
 assert.equal(expireQuiz(mixed,junior.deadline),'advance');
 assert.equal(mixed.phase,'results');
+assert(adult.timedOut);
+assert.equal(playQuiz(timed,mixed,2,correct(adult)),undefined);
+assert.equal(adult.answer,null);
 assert.equal(expireQuiz(mixed,junior.deadline+1),undefined);
 assert.deepEqual(mixed.participants.map(p=>p.points),[1,1,0,0,0,0]);
 playQuiz(timed,mixed,-1,'next');
@@ -196,3 +196,34 @@ run("draft.mode=3;g=newMatch(draft);room.status[0]='online';lobby()");
 assert.match(element.innerHTML,/3 players · 2 teams/);
 assert.match(element.innerHTML,/Team 3/);
 console.log('Phone lobby preview and start controls passed');
+
+const tracks=Array.from({length:6},(_,i)=>({title:'Track '+i,used:i===2}));
+for(const musicOnly of [false,true]){
+ const match=newMatch(roster);
+ const quiz=startQuiz(match,seats,tracks,musicOnly);
+ assert.equal(quiz.order.length,musicOnly?5:22);
+ const heard=new Set();
+ while(quiz.phase==='open'){
+  const host=quizView(quiz,-1),phone=quizView(quiz,0);
+  assert.equal(phone.played,undefined);
+  if(host.music){
+   const title=host.played.at(-1);
+   assert(!heard.has(title)&&title!=='Track 2');
+   heard.add(title);
+   assert.equal(host.played.length,heard.size);
+   for(const p of quiz.participants){
+    assert.equal(p.question.answers[0],title);
+    assert.equal(new Set(p.options).size,p.question.age===0?3:4);
+    assert(p.options.includes(title));
+    assert.equal(p.deadline,quiz.participants[0].deadline);
+   }
+   assert(host.players.every(p=>!('correct' in p)));
+   for(const p of quiz.participants)playQuiz(match,quiz,p.seat,correct(p));
+   assert(quizView(quiz,0).players.every(p=>p.correct===title&&p.points===heard.size));
+  }else playQuiz(match,quiz,-1,'reveal');
+  playQuiz(match,quiz,-1,'next');
+ }
+ assert.equal(heard.size,musicOnly?5:2);
+ assert.equal(match.used.length,musicOnly?0:60);
+}
+console.log('Shared clips, no repeats, age choices, scoring and mixed rounds passed');

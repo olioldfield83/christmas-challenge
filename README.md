@@ -20,7 +20,7 @@ Once play begins the line-up stays fixed. A disconnected player can reconnect in
 
 ## Timed questions
 
-Adults have **10 seconds** per question. Juniors and Challengers have **15 seconds**. This applies to the board, grand final and Everyone answers. The progress bar counts down and the final five seconds tick on devices with sound enabled. Use **Sound off** on individual devices to avoid echoes.
+All ages have **20 seconds** per question. This applies to the board, grand final and Everyone answers. The progress bar counts down and the final five seconds tick on devices with sound enabled. Use **Sound off** on individual devices to avoid echoes.
 
 In Everyone answers, the host sees a countdown for each time limit still in play. Phones show the player’s own countdown. Results appear automatically once everyone has answered or timed out. A timeout scores zero and counts as a miss in the grand final. The host still starts the next round.
 
@@ -28,11 +28,21 @@ The server must receive answers before the deadline. Refreshing, disconnecting o
 
 ## Everyone answers
 
-Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The quiz has up to 20 rounds, normally two per category, independent of the board game bauble target.
+Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The quiz has up to 20 trivia questions, normally two per category, plus up to two music clips by default. The board game bauble target does not affect quiz length.
 
 Everyone answers at once. Each age group receives its own question in the same category. Options are shuffled per phone. A tap locks in the first answer. The TV shows progress until all answers are in. The host can choose **Reveal early** to count outstanding answers as skips. Refresh the same tab to reconnect with a locked answer intact.
 
 Correct answers score one point, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After the last round, choose **Final scores** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
+
+## Name that tune
+
+Choose **Host with phones** and **Open phone lobby**. Turn on the host speakers, connect 2–6 players and choose **Name that tune** for a standalone music quiz. **Everyone answers** also adds up to two listening questions unless you untick the music option. Board games keep their existing text-based Music category.
+
+- The default set contains eight traditional Christmas melodies played with synthesised bells. No music subscription is needed.
+- For real recordings, select **4–20 local audio files together** on the host before starting. Use browser-playable files such as MP3 or WAV, at least three seconds long and up to 20 MB each. Give each file a distinct song title of at most 80 characters, without angle brackets. The extension is removed automatically. Use music you have permission to play.
+- The host plays the first 20 seconds, looping shorter clips. Replay restarts the clip without extending the timer. The music stops on reveal. Phones show three choices for Juniors and four for other players. Scoring is the same as Everyone answers.
+- Audio stays in the host tab. Only the song titles and whether they have been played go to the game server. Keep the tab open and avoid refreshing during a game with your own files. After a refresh you need to select the files again in the lobby.
+- Played titles are remembered separately from trivia questions on this browser. Choose **Reset music history** in the lobby to use them again.
 
 ## Live leaderboard
 

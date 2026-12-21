@@ -13,7 +13,7 @@ const lan=process.env.LAN_IP?[process.env.LAN_IP]:Object.entries(interfaces)
  .sort(([a],[b])=>Number(/^en[0-9]/.test(b))-Number(/^en[0-9]/.test(a))).flatMap(([,values])=>values)
  .filter(n=>n.family==='IPv4'&&!n.internal).map(n=>n.address).sort((a,b)=>Number(localAddress(b))-Number(localAddress(a)));
 const types={'index.html':'text/html','questions.js':'text/javascript','game.js':'text/javascript',
- 'engine.js':'text/javascript','network.js':'text/javascript','style.css':'text/css','village.png':'image/png'};
+ 'music.js':'text/javascript','engine.js':'text/javascript','network.js':'text/javascript','style.css':'text/css','village.png':'image/png'};
 const server=http.createServer((req,res)=>{
  const file=req.url.split('?')[0].slice(1)||'index.html';
  if(!Object.hasOwn(types,file))return res.writeHead(404).end();
@@ -173,14 +173,21 @@ io.on('connection',socket=>{
   if(r.lobby&&!host&&a==='leave'){drop(r,seat);return update(r)}
   if(r.lobby&&host&&/^release:[0-5]$/.test(a)){drop(r,+a.at(-1));return update(r)}
   if(r.lobby&&host&&a==='lock'){r.locked=!r.locked;return update(r)}
-  if(host&&r.lobby&&(a==='begin'||a==='together')){
+  if(host&&r.lobby&&(a==='begin'||a==='together'||a==='music')){
    const roster=r.seats.filter(m=>m?.socket);
    if(roster.length<2)return warn('Connect at least two players to start.');
    // Share question history with the lobby but isolate all match progress.
    const teams=joinedTeams(r.game.teams,r.seats.map(m=>!!m?.socket));
    const game={...r.game,teams:structuredClone(teams)};
-   if(a==='together'){
-    r.quiz=startQuiz(game,roster);
+   if(a==='together'||a==='music'){
+    const tracks=msg.tracks??[];
+    if(!Array.isArray(tracks)||tracks.length>20||(tracks.length&&tracks.length<4)||
+     !tracks.every(t=>typeof t?.title==='string'&&t.title.trim()&&t.title.length<=80&&
+      !/[<>\x00-\x1f]/.test(t.title)&&typeof t.used==='boolean')||
+     new Set(tracks.map(t=>t.title.trim().toLowerCase())).size!==tracks.length)
+     return warn('Choose 4–20 songs with distinct titles.');
+    if(a==='music'&&!tracks.some(t=>!t.used))return warn('No fresh songs. Choose different files or reset music history.');
+    r.quiz=startQuiz(game,roster,tracks,a==='music');
     if(!r.quiz)return warn('No fresh rounds for these age groups. Close the room to review question history.');
    }
    r.seats.forEach((m,i)=>{if(m&&!m.socket)drop(r,i)});
