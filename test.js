@@ -1,9 +1,9 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const source=['questions','engine','game'].map(s=>fs.readFileSync('public/'+s+'.js','utf8')).join('\n');
 let saved,handler;const store=new Map();
-const element={style:{},append(){},animate(){}};
+const element={querySelectorAll:()=>[],style:{},append(){},animate(){}};
 const env=vm.createContext({
- document:{querySelector:()=>element,createElement:()=>({style:{}}),addEventListener:(event,fn)=>handler=fn},
+ clearInterval,document:{querySelector:()=>element,createElement:()=>({style:{}}),addEventListener:(event,fn)=>handler=fn},
  localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>{
   store.set(k,v);if(k==='greatChristmas2026-v1')saved=v;
  }}
@@ -114,3 +114,49 @@ exhausted.teams[0].won=[1,2,3];
 assert(emptyRules.move('final'));
 assert.equal(exhausted.phase,'empty');
 console.log('All 900 questions used exactly once across games. Exhaustion checks passed.');
+
+// Exercise exact boundaries without waiting for real time to pass.
+const {expireQuiz,quizView}=require('./simultaneous');
+const {questionMs}=require('./public/engine');
+assert.deepEqual([0,1,2].map(questionMs),[15000,15000,10000]);
+const timed=newMatch(roster);
+const mixed=startQuiz(timed,seats);
+const [junior,challenger,adult]=mixed.participants;
+assert.equal(junior.deadline,challenger.deadline);
+assert.equal(junior.deadline-adult.deadline,5000);
+const correct=p=>'submit:'+p.options.indexOf(p.question.answers[0]);
+assert.equal(playQuiz(timed,mixed,0,correct(junior)),'locked');
+assert.equal(expireQuiz(mixed,adult.deadline-1),undefined);
+assert.equal(expireQuiz(mixed,adult.deadline),'locked');
+assert(adult.timedOut&&!challenger.timedOut);
+assert.equal(playQuiz(timed,mixed,2,correct(adult)),undefined);
+assert.equal(adult.answer,null);
+assert(quizView(mixed,2).players.every(p=>!('correct' in p)));
+assert.equal(playQuiz(timed,mixed,1,correct(challenger)),'locked');
+assert.equal(expireQuiz(mixed,junior.deadline),'advance');
+assert.equal(mixed.phase,'results');
+assert.equal(expireQuiz(mixed,junior.deadline+1),undefined);
+assert.deepEqual(mixed.participants.map(p=>p.points),[1,1,0,0,0,0]);
+playQuiz(timed,mixed,-1,'next');
+assert(mixed.participants.every(p=>!p.timedOut&&p.answer===null));
+const short=startQuiz(newMatch(allAdults),seats);
+assert.equal(expireQuiz(short,short.participants[0].deadline),'advance');
+assert(short.participants.every(p=>p.timedOut&&p.points===0));
+
+const finale=newMatch(roster);
+finale.teams[0].won=[0,1,2];
+const finalRules=engine(finale,bank);
+assert(finalRules.move('final'));
+for(let i=1;i<=3;i++){
+ const q=finale.q;
+ assert(!finalRules.expire(q.deadline-1));
+ assert(!finalRules.move('answer:'+q.options.indexOf(q.answers[0]),q.deadline));
+ assert(q.timedOut);
+ assert(!finalRules.expire(q.deadline+1));
+ assert.equal(finale.final.count,i);
+ assert.equal(finale.final.hits,0);
+ assert(finalRules.move('next'));
+}
+assert.equal(finale.turn,1);
+assert.equal(finale.teams[0].points,0);
+console.log('Age deadlines, late answers, hidden results and final timeouts passed');

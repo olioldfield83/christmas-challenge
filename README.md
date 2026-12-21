@@ -6,9 +6,17 @@
 2. Run `npm ci` once with internet access. Run `npm run dev` each time you play.
 3. On the Mac open http://localhost:3001 and select **Host with phones**. Connect the Mac to the TV if you like. Keep the Mac awake and leave Terminal running. Opening the HTML file directly will not start the multiplayer server.
 4. Set names and ages, choose a board game length and choose **Open phone lobby**. Leave some seats without phones if needed.
-5. Connect phones to the same home Wi-Fi. Scan the QR code with the phone camera, open the link and pick your seat, enter a nickname, choose a character and select Junior (7–9), Challenger (10–13) or Adult. You can change this in the lobby before the host starts. Players without phones use the host’s choice. A question already drawn before a late join stays on screen until answered. Alternatively type the network URL shown under the QR code on the phone, choose **Join a room** and enter the four digits. Never type localhost on a phone.
+5. Connect phones to the same home Wi-Fi. Scan the QR code with the phone camera, open the link and pick your seat, enter a nickname, choose a character and select Junior (7–9), Challenger (10–13) or Adult. You can change this in the lobby before the host starts. Players without phones use the host’s choice. A question already drawn before a late join stays on screen until answered or timed out. Alternatively type the network URL shown under the QR code on the phone, choose **Join a room** and enter the four digits. Never type localhost on a phone.
 6. Choose **Everyone answers** for the simultaneous quiz below. For the original game, choose **Start board game**. Players roll, choose a category and answer on their turn. The TV host advances after every result and can operate any turn. Choose **Manage** on the TV to unlock joining or release a seat. A player may join mid-match.
 7. Use **Play again** to reuse the room after a win. Close the room when done and stop the server with Ctrl+C.
+
+## Timed questions
+
+Adults have **10 seconds** per question. Juniors and Challengers have **15 seconds**. This applies to the board, grand final and Everyone answers. The progress bar counts down and the final five seconds tick on devices with sound enabled. Use **Sound off** on individual devices to avoid echoes.
+
+In Everyone answers, the host sees a countdown for each time limit still in play. Phones show the player’s own countdown. Results appear automatically once everyone has answered or timed out. A timeout scores zero and counts as a miss in the grand final. The host still starts the next round.
+
+The server must receive answers before the deadline. Refreshing, disconnecting or reopening a saved question does not pause the clock. Swapping a board question starts a new countdown.
 
 ## Everyone answers
 

@@ -65,11 +65,59 @@ for(let i=0;i<65;i++){
  $('#snow').append(flake);
 }
 
+let countdown,clockOffset=0,lastTick;
+function timerBar(deadline,age,label='Time left'){
+ return `<div class="countdown" role="timer" data-end="${deadline}" data-duration="${questionMs(age)}">
+  <span>${label}</span><div><i></i></div><b></b></div>`;
+}
+function tick(){
+ if(muted||!audio||audio.state!=='running')return;
+ const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+ tone.frequency.value=1050;
+ gain.gain.setValueAtTime(.12,now);
+ gain.gain.exponentialRampToValueAtTime(.001,now+.07);
+ tone.connect(gain).connect(audio.destination);
+ tone.start(now);tone.stop(now+.08);
+}
+function stopCountdown(){
+ clearInterval(countdown);
+ countdown=null;
+}
+function runCountdown(local=false){
+ stopCountdown();
+ const bars=[...main.querySelectorAll('.countdown')];
+ if(!bars.length)return;
+ function paint(){
+  if(!bars[0].isConnected)return stopCountdown();
+  const now=Date.now()+(local?0:clockOffset);
+  let live=false;
+  for(const bar of bars){
+   const end=Number(bar.dataset.end),ms=Math.max(0,end-now),seconds=Math.ceil(ms/1000);
+   live||=ms>0;
+   bar.querySelector('i').style.transform='scaleX('+Math.min(1,ms/bar.dataset.duration)+')';
+   if(bar.dataset.seconds===String(seconds))continue;
+   bar.dataset.seconds=seconds;
+   bar.querySelector('b').textContent=seconds+'s';
+   bar.classList.toggle('urgent',seconds<=5);
+   if(seconds>0&&seconds<=5&&lastTick!==end-seconds*1000){
+    lastTick=end-seconds*1000;
+    tick();
+   }
+  }
+  if(live)return;
+  stopCountdown();
+  if(local){if(engine(g,questions).expire())render()}
+  else main.querySelectorAll('[data-act^="answer:"],[data-act^="submit:"],[data-act="swap"]').forEach(b=>b.disabled=true);
+ }
+ countdown=setInterval(paint,50);
+ paint();
+}
 function home(){
+ stopCountdown();
  main.innerHTML=`<section class="hero"><div class="kicker">✦ The Great ✦</div><h1>Christmas<br><em>Challenge</em></h1><div class="row">${g&&g.phase!=='win'?btn('resume','Resume game','primary')+btn('setup','New game'):btn('setup','Single screen')}</div><div class="actions">${btn('host','Host with phones','primary')}${btn('join','Join a room')}${btn('history','Question history')}</div></section>`;
 }
 function rules(){
- modal.innerHTML=`<h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. There’s no speed bonus. The highest average per team wins after up to ${cats.length*2} rounds.</p><h3>Board game</h3><p>For phone play, choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
+ modal.innerHTML=`<h3>Beat the clock</h3><p>Adults have 10 seconds. Juniors and Challengers have 15. The final five seconds tick with sound on. Unanswered questions score zero. Results appear when everyone has answered or run out of time.</p><h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. There’s no speed bonus. The highest average per team wins after up to ${cats.length*2} rounds.</p><h3>Board game</h3><p>For phone play, choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
  <p>Roll the die and choose a glowing stop in either direction. If you land on a colour you own, choose any missing colour. A six gives free choice too.</p>
  <p>Get the answer right to earn that bauble. Each side can swap one regular question per game. Take turns whether you get it right or wrong.</p>
  <p>Collect your target number of different colours to go straight to the tree. Get three right out of five to win. Miss out and you can try the final again on your next turn.</p>${btn('close','Got it','primary')}`;
@@ -124,10 +172,11 @@ function quiz(){
  const q=g.q,answered=q.selection!==null,ok=q.selection===q.answers[0],f=g.final,t=team();
  main.innerHTML=`<section class="card">
  <div class="kicker">${f?'Grand final · '+f.hits+' correct · '+f.count+' of 5 answered':icons[q.c]+' '+cats[q.c]}</div>
- <p>${name(player())} · ${levels[player().age]}${f?' · '+cats[q.c]:''}</p>
+ <p>${name(player())} · ${levels[q.age]}${f?' · '+cats[q.c]:''}</p>
+ ${answered?'':timerBar(q.deadline,q.age)}
  ${q.picture?'<div class="picture">'+q.picture+'</div>':''}<h3>${q.title}</h3>
  <div class="answers">${q.options.map((v,i)=>`<button data-act="answer:${i}" ${answered?'disabled':''} class="${!answered?'':v===q.answers[0]?'right':v===q.selection?'wrong':''}">${v}</button>`).join('')}</div>
- ${answered?`<div class="result">${ok?(f?'Correct!':'Correct! You earned a bauble.'):'The answer was '+q.answers[0]+'.'}</div>
+ ${answered?`<div class="result">${ok?(f?'Correct!':'Correct! You earned a bauble.'):(q.timedOut?'Time’s up! The answer was ':'The answer was ')+q.answers[0]+'.'}</div>
  <div class="actions">${btn('next',f?(f.hits===3?'Light the tree':f.count-f.hits===3?'Pass the turn':'Next question'):t.won.length>=g.target?'Enter grand final':'Next turn →','primary')}</div>`:
  '<div class="actions">'+(currentRules().canSwap()?btn('swap','↻ Swap question (1)'):'')+btn('home','Save & exit')+'</div>'}
  </section>`;
@@ -138,11 +187,19 @@ function win(){
  ${btn('setup','Play again','primary')}</section>`;
 }
 function render(){
+ if(g.phase==='quiz'&&g.q.selection===null){
+  // Saved games from before timed questions have no deadline.
+  g.q.deadline??=Date.now()+questionMs(g.q.age);
+  engine(g,questions).expire();
+ }
  save();({board,quiz,win,empty})[g.phase]();
+ runCountdown(true);
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
  const [a,v]=b.dataset.act.split(':'),i=Number(v);
+ // Unlock audio during a gesture, including when a phone joins a room.
+ if(!muted&&(!audio||audio.state==='suspended'))chime();
  if(typeof networkClick==='function'&&networkClick(b.dataset.act))return;
  switch(a){
  case 'home':home();break;
@@ -159,7 +216,11 @@ document.addEventListener('click',e=>{
  case 'resume':render();break;
  default:
  if(g)g.used=rememberQuestions(g.used);
- if(g&&engine(g,questions).move(b.dataset.act)){render();effects(a)}
+ if(g){
+  const rules=engine(g,questions),now=Date.now();
+  if(rules.expire(now))render();
+  else if(rules.move(b.dataset.act,now)){render();effects(a)}
+ }
  }
 });
 function effects(a){

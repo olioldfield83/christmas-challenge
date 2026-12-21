@@ -16,6 +16,9 @@ function connect(){
  if(typeof io==='undefined'){notice('Open the game through the running Node server to connect phones.');return false}
  socket=io({autoConnect:false});
  socket.on('connect',()=>{
+  const sent=Date.now();
+  clockOffset=null;
+  socket.emit('clock',serverTime=>{clockOffset=serverTime-(sent+Date.now())/2});
   notice('');
   if(ticket)socket.emit('resume',ticket);
   else if(joinCode)socket.emit('list',joinCode);
@@ -29,11 +32,12 @@ function connect(){
  });
  socket.on('links',data=>{notice('');links=data;linkIndex=0;if(room&&(panel||room.lobby))drawRoom()});
  socket.on('state',state=>{
+  clockOffset??=state.serverNow-Date.now();
   const changed=room&&room.rev!==state.rev;
   // Another phone locking in must not replace buttons under a player's finger.
   const keepButtons=!changed&&state.seat>=0&&state.quiz?.phase==='open'&&
    room?.quiz?.phase==='open'&&room.hostOnline===state.hostOnline&&
-   state.quiz.players.some(p=>p.seat===state.seat&&!p.locked);
+   state.quiz.players.some(p=>p.seat===state.seat&&!p.locked&&!p.timedOut);
   if(state.seat===-1&&state.history)rememberQuestions(state.history);
   room=state;g=state.game;
   if(keepButtons){notice('');return}
@@ -43,6 +47,7 @@ function connect(){
   if(changed&&state.seat===-1)effects(state.action);
  });
  socket.on('ended',message=>{
+  stopCountdown();
   const old=ticket;identityName='';ageGroup=undefined;remember(null);room=null;panel=false;waiting=false;links=[];
   socket.disconnect();socket=null;joinCode='';
   headerButton.textContent='✦ Christmas Challenge';banner.innerHTML='';
@@ -112,7 +117,7 @@ function controller(){
  else if(room.lobby)body=`<h3>✓ You’re in!</h3><p>You can change your age group until the host starts the match.</p>${ageChoices('age',me.age)}`;
  else if(g.phase==='empty'||(g.phase==='board'&&g.roll&&!destinations().length))body='<p>No fresh questions left. Check the host screen.</p>';
  else if(g.phase==='win')body=`<h3>🏆 ${team().members.map(name).join(' & ')}</h3><p>Christmas champions!</p>`;
- else if(g.phase==='quiz'&&g.q.selection!==null)body=`<h3>${g.q.selection===g.q.answers[0]?'Correct!':'The answer was'}</h3><p>${g.q.answers[0]}</p><p>Waiting for the host to continue…</p>`;
+ else if(g.phase==='quiz'&&g.q.selection!==null)body=`<h3>${g.q.selection===g.q.answers[0]?'Correct!':g.q.timedOut?'Time’s up! The answer was':'The answer was'}</h3><p>${g.q.answers[0]}</p><p>Waiting for the host to continue…</p>`;
  else if(!mine)body=`<p>It’s ${name(player())}’s turn.</p><p>Watch the TV. Your controls will appear here automatically.</p>`;
  else if(g.phase==='board'){
   body=own.won.length>=g.target?btn('final','🎄 Grand final','primary'):g.roll?
@@ -120,7 +125,7 @@ function controller(){
    '<h3>Your turn!</h3>'+btn('roll','⚄ Roll the die','primary');
  }else{
   const q=g.q;
-  body=`<p>${g.final?'Grand final · ':''}${cats[q.c]}</p>${q.picture?'<div class="picture">'+q.picture+'</div>':''}<h3>${q.title}</h3><div class="grid">${q.options.map((v,i)=>btn('answer:'+i,v)).join('')}</div>${currentRules().canSwap()?btn('swap','↻ Swap question (1)'):''}`;
+  body=`${timerBar(q.deadline,q.age)}<p>${g.final?'Grand final · ':''}${cats[q.c]}</p>${q.picture?'<div class="picture">'+q.picture+'</div>':''}<h3>${q.title}</h3><div class="grid">${q.options.map((v,i)=>btn('answer:'+i,v)).join('')}</div>${currentRules().canSwap()?btn('swap','↻ Swap question (1)'):''}`;
  }
  main.innerHTML=`<section class="card remote">${title}<div class="control">${body}</div>${btn('leave','Leave room')}</section>`;
 }
@@ -155,31 +160,43 @@ function drawQuiz(host){
   const open=quiz.phase==='open';
   const cards=quiz.players.map(p=>{
    const person=people[p.seat];
-   const status=p.locked?'✓ Locked in':room.status[p.seat]==='online'?'Thinking…':'Reconnecting…';
-   const result=!p.locked?'Skipped':p.chosen===p.correct?'✓ Correct':'Incorrect';
+   const status=p.timedOut?'Time’s up':p.locked?'✓ Locked in':room.status[p.seat]==='online'?'Thinking…':'Reconnecting…';
+   const result=p.timedOut?'Time’s up':!p.locked?'Skipped':p.chosen===p.correct?'✓ Correct':'Incorrect';
    return `<div class="playerStatus"><b>${name(person)}</b><div>${g.teams.length===6?'':'Team '+(p.side+1)+' · '}${open?status:result} · ${p.points} pts</div></div>`;
   }).join('');
   const key=[...new Map(quiz.players.map(p=>[people[p.seat].age,p])).entries()]
    .map(([age,p])=>`<p><b>${levels[age]}</b> · ${p.picture||''} ${p.title}<br><strong>${p.correct}</strong></p>`).join('');
-  body=heading+(open?progress:'')+`<div class="statusGrid">${cards}</div>`+
-   (open?`<p>Answer on your phones. Results appear when everyone locks in.</p>${btn('reveal','Reveal early')}`:
+  const timers=new Map();
+  if(open)for(const p of quiz.players){
+   if(p.locked||p.timedOut)continue;
+   const age=people[p.seat].age;
+   timers.set(p.deadline,timerBar(p.deadline,age,age===2?'Adults':'Juniors & Challengers'));
+  }
+  body=heading+[...timers.values()].join('')+(open?progress:'')+`<div class="statusGrid">${cards}</div>`+
+   (open?`<p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${btn('reveal','Reveal early')}`:
    `<div class="key">${key}</div>${btn('next',quiz.round===quiz.total?'Final scores →':'Next round →','primary')}`);
  }else{
   const prompt=`${mine.picture?'<div class="picture">'+mine.picture+'</div>':''}<h3>${mine.title}</h3>`;
   const answers=mine.options.map((v,i)=>btn('submit:'+i,v)).join('');
-  const result=!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +1':'Incorrect';
+  const result=mine.timedOut?'Time’s up':!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +1':'Incorrect';
   body=heading+`<p>${name(people[mine.seat])} · ${mine.points} pts</p>`+prompt;
   if(quiz.phase==='results'){
    body+=`<div class="result">${result}</div><p>Your answer · ${mine.chosen??'Skipped'}<br>Correct answer · ${mine.correct}</p>`;
+  }else if(mine.timedOut){
+   body+='<div class="result">Time’s up!</div><p>Waiting for the other players…</p>';
   }else if(mine.locked){
    body+=`<div class="result">✓ Answer locked</div><p>${mine.options[mine.answer]}</p>${progress}`;
-  }else body+=`<p>Tap once to lock in your answer.</p><div class="grid">${answers}</div>`;
+  }else body+=timerBar(mine.deadline,people[mine.seat].age)+`<p>Tap once to lock in your answer.</p><div class="grid">${answers}</div>`;
   if(!room.hostOnline)body+='<p>Host reconnecting…</p>';
  }
  main.innerHTML=`<section class="card ${host?'quizHost':'remote'}">${body}</section>`;
 }
 
 function drawRoom(){
+ drawRoomContent();
+ runCountdown();
+}
+function drawRoomContent(){
  const host=room.seat===-1;
  headerButton.textContent='Room '+room.code;
  banner.innerHTML=host&&!room.lobby&&!panel?btn('manage','Room '+room.code+' · '+room.status.filter(x=>x==='online').length+'/6 phones · Manage'):'';

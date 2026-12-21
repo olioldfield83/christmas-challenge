@@ -2,7 +2,7 @@ const http=require('node:http'),fs=require('node:fs'),os=require('node:os');
 const {randomBytes,randomInt}=require('node:crypto');
 const {Server}=require('socket.io'),QR=require('qrcode');
 const {newMatch,engine,tokens}=require('./public/engine');
-const {startQuiz,playQuiz,quizView}=require('./simultaneous');
+const {expireQuiz,pending,startQuiz,playQuiz,quizView}=require('./simultaneous');
 const bank=require('./public/questions');
 const port=Number(process.env.PORT||3001);
 let interfaces={};try{interfaces=os.networkInterfaces()}catch{}
@@ -35,7 +35,23 @@ function valid(d){
  &&new Set(d.players.map(p=>p.token)).size===6;
 }
 function issue(){return randomBytes(24).toString('hex')}
+// One alarm per room, always scheduled against the original question deadlines.
+function schedule(r){
+ clearTimeout(r.alarm);r.alarm=null;
+ const g=r.game;
+ const deadline=r.quiz?.phase==='open'
+  ?Math.min(...r.quiz.participants.filter(pending).map(p=>p.deadline))
+  :g.phase==='quiz'&&g.q.selection===null?g.q.deadline:Infinity;
+ if(!Number.isFinite(deadline))return;
+ r.alarm=setTimeout(()=>{
+  const change=r.quiz?expireQuiz(r.quiz):engine(g,bank).expire()&&'advance';
+  if(!change)return schedule(r);
+  if(change==='advance')r.rev++;
+  update(r,'timeout');
+ },Math.max(0,deadline-Date.now()));
+}
 function update(r,action=''){
+ schedule(r);
  const {used,...game}=r.game;
  const rules=engine(r.game,bank);
  game.choices=rules.destinations();
@@ -48,7 +64,7 @@ function update(r,action=''){
  const status=r.seats.map(s=>!s?'open':s.socket?'online':'away');
  for(const [seat,m] of [r.host,...r.seats].entries()){
   if(!m?.socket)continue;
-  m.socket.emit('state',{game,history:seat===0?used:undefined,quiz:quizView(r.quiz,seat-1),seat:seat-1,code:r.code,active,status,action,
+  m.socket.emit('state',{game,serverNow:Date.now(),history:seat===0?used:undefined,quiz:quizView(r.quiz,seat-1),seat:seat-1,code:r.code,active,status,action,
    rev:r.rev,lobby:r.lobby,hostOnline:!!r.host.socket,locked:r.locked});
  }
 }
@@ -64,6 +80,7 @@ function drop(r,i){
  r.seats[i]=null;
 }
 function end(r){
+ clearTimeout(r.alarm);
  for(const m of [r.host,...r.seats])if(m?.socket){m.socket.data={};m.socket.emit('ended','The room has closed.')}
  rooms.delete(r.code);
 }
@@ -74,6 +91,7 @@ function preview(socket,code,message=""){
  socket.emit('seats',{code,message,mode:r.game.teams.length,players:r.game.teams.flatMap(t=>t.members.map(p=>({name:p.name,token:p.token}))),taken:r.seats.map(Boolean)});
 }
 io.on('connection',socket=>{
+ socket.on('clock',ack=>{if(typeof ack==='function')ack(Date.now())});
  const warn=s=>socket.emit('notice',s);
  let budget=30,last=Date.now();
  socket.use((args,next)=>{
@@ -165,7 +183,9 @@ io.on('connection',socket=>{
   }else{
    const g=r.game,active=g.turn*g.teams[0].members.length+g.teams[g.turn].index;
    if(r.lobby||(!host&&(seat!==active||a==='next'||!r.host.socket)))return;
-   if(!engine(g,bank).move(a))return;
+   const rules=engine(g,bank),now=Date.now();
+   if(rules.expire(now)){r.rev++;return update(r,'timeout')}
+   if(!rules.move(a,now))return;
   }
   r.rev++;r.last=Date.now();update(r,a.split(':')[0]);
  });
