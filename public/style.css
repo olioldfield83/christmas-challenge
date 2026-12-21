@@ -143,3 +143,10 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
 .history :is(th,td){border-bottom:1px solid #ffffff29;text-align:center;padding:5px 2px}
 .history th:first-child{text-align:left}
 #storageWarning{background:#752c23;color:white;padding:10px;text-align:center}
+
+.countdown{display:flex;gap:12px;align-items:center;margin:10px auto;max-width:620px;font-size:clamp(.85rem,2vw,1.05rem);color:var(--gold);font-weight:700}
+.countdown>div{flex:1;overflow:hidden;background:#ffffff26;border-radius:1em;height:10px}
+.countdown i{display:block;position:static;width:100%;height:100%;background:currentColor;transform-origin:left;border-radius:inherit}
+.countdown b{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums;font-size:1.25em}
+.countdown.urgent{color:#ffab92}
+@media(prefers-reduced-motion:no-preference){.countdown i{transition:transform 50ms linear}}

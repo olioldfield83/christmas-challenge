@@ -1,6 +1,7 @@
 const cats=['Christmas','Film & TV','General knowledge','Picture round','UK news 2026','Music','Sport','Animals & nature','Science & tech','Weird & wonderful'];
 const icons=['🎅','🎬','🌍','🖼️','📰','🎵','⚽','🐘','🔬','🤪'], colours=['#fa5366','#bd86fa','#5cbafa','#50dba6','#ff9754','#ffe265','#fd9ac4','#9bd755','#67e8f9','#f5eee0'];
 const levels=['Junior · 7–9','Challenger · 10–13','Adult'];
+const questionMs=age=>age===2?10000:15000;
 const tokens=['🎅','⛄','🦌','🐧','🧝','🍪','🐻‍❄️','🎁','🛷','🔔','🦊','🐰','🦉','🐿️','🐭','🐱'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -41,7 +42,7 @@ function ask(c){
  }
  const q=pick(remaining(c));
  g.used.push(q.id);
- g.q={...q,c,options:shuffle(q.answers),selection:null};g.phase='quiz';
+ g.q={...q,c,deadline:Date.now()+questionMs(q.age),options:shuffle(q.answers),selection:null};g.phase='quiz';
 }
 function rotate(){team().index=(team().index+1)%team().members.length}
 function final(){
@@ -66,7 +67,15 @@ function next(){
   if(g.q.selection!==null)return ['next'];
   return g.q.options.map((_,i)=>'answer:'+i).concat(canSwap()?['swap']:[]);
  }
- function move(action){
+ function expire(now=Date.now()){
+  if(g.phase!=='quiz'||g.q.selection!==null||now<g.q.deadline)return false;
+  g.q.selection='';
+  g.q.timedOut=true;
+  if(g.final)g.final.count++;
+  return true;
+ }
+ function move(action,now=Date.now()){
+  if(expire(now))return false;
   if(!allowed().includes(action))return false;
   const [a,n]=action.split(':'),i=Number(n);
   switch(a){
@@ -85,6 +94,6 @@ function next(){
   }
   return true;
  }
- return {move,destinations,canSwap,allowed,player};
+ return {move,expire,destinations,canSwap,allowed,player};
 }
-if(typeof module!=='undefined')module.exports={newMatch,engine,tokens,pick,shuffle};
+if(typeof module!=='undefined')module.exports={newMatch,engine,tokens,pick,shuffle,questionMs};

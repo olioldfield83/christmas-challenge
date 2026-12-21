@@ -1,6 +1,6 @@
 // One shared category per round. Keep the answer key and submissions on the server.
 const bank=require('./public/questions');
-const {pick,shuffle}=require('./public/engine');
+const {pick,shuffle,questionMs}=require('./public/engine');
 
 function startQuiz(game,seats){
  const size=game.teams[0].members.length;
@@ -36,7 +36,7 @@ function startQuiz(game,seats){
 function openRound(game,quiz){
  const category=quiz.order[quiz.index];
  const people=game.teams.flatMap(t=>t.members);
- const byAge=new Map();
+ const byAge=new Map(),start=Date.now();
  for(const player of quiz.participants){
   const age=people[player.seat].age;
   if(!byAge.has(age)){
@@ -47,6 +47,8 @@ function openRound(game,quiz){
   player.question=byAge.get(age);
   player.options=shuffle(player.question.answers);
   player.answer=null;
+  player.deadline=start+questionMs(age);
+  player.timedOut=false;
  }
  quiz.phase='open';
 }
@@ -58,20 +60,35 @@ function reveal(quiz){
  }
 }
 
+const pending=p=>p.answer===null&&!p.timedOut;
+function expireQuiz(quiz,now=Date.now()){
+ if(quiz.phase!=='open')return;
+ let changed=false;
+ for(const p of quiz.participants){
+  if(pending(p)&&now>=p.deadline){p.timedOut=true;changed=true}
+ }
+ if(!changed)return;
+ if(quiz.participants.some(pending))return 'locked';
+ reveal(quiz);
+ return 'advance';
+}
+
 // Submissions share a revision until the reveal. Advancing on every answer
 // would reject other phones sending valid answers at the same time.
 function playQuiz(game,quiz,seat,action){
+ const expired=expireQuiz(quiz);
+ if(expired==='advance')return expired;
  if(quiz.phase==='open'){
   if(seat===-1&&action==='reveal'){
    reveal(quiz);
    return 'advance';
   }
   const player=quiz.participants.find(p=>p.seat===seat);
-  if(!player||player.answer!==null||!/^submit:[0-3]$/.test(action))return;
+  if(!player||!pending(player)||!/^submit:[0-3]$/.test(action))return expired;
   const index=Number(action.at(-1));
-  if(index>=player.options.length)return;
+  if(index>=player.options.length)return expired;
   player.answer=index;
-  if(quiz.participants.some(p=>p.answer===null))return 'locked';
+  if(quiz.participants.some(pending))return 'locked';
   reveal(quiz);
   return 'advance';
  }
@@ -86,7 +103,7 @@ function quizView(quiz,seat){
  if(!quiz)return null;
  const visible=quiz.phase!=='open';
  const players=quiz.participants.map(p=>{
-  const row={seat:p.seat,side:p.side,points:p.points,locked:p.answer!==null};
+  const row={seat:p.seat,side:p.side,points:p.points,locked:p.answer!==null,deadline:p.deadline,timedOut:p.timedOut};
   if(visible){
    row.chosen=p.options[p.answer]??null;
    row.correct=p.question.answers[0];
@@ -103,4 +120,4 @@ function quizView(quiz,seat){
  });
  return {phase:quiz.phase,round:quiz.index+1,total:quiz.order.length,category:quiz.order[quiz.index],players};
 }
-module.exports={startQuiz,playQuiz,quizView};
+module.exports={expireQuiz,pending,startQuiz,playQuiz,quizView};
