@@ -160,3 +160,26 @@ for(let i=1;i<=3;i++){
 assert.equal(finale.turn,1);
 assert.equal(finale.teams[0].points,0);
 console.log('Age deadlines, late answers, hidden results and final timeouts passed');
+
+// Rank on exact scores, including ties and changes from a shared place.
+const ranks=run('rankRows([{score:1,before:1},{score:4/3,before:1},{score:1.5,before:1.5},{score:1.5,before:1}])');
+assert.deepEqual(Array.from(ranks,r=>[r.rank,r.change]),[[1,0],[1,1],[3,-1],[4,-2]]);
+run('g=newMatch({mode:3,target:3,players:draft.players});g.turn=1;g.phase="quiz";g.q={selection:"yes",answers:["yes"]};g.teams[1].won=[2]');
+assert.deepEqual(Array.from(run('boardRanks()'),r=>[r.i,r.rank,r.change]),[[1,1,0],[0,2,-1],[2,2,-1]]);
+console.log('Shared ranks and board movement passed');
+
+// Two players averaging 1.5 should trail a solo player with 2 points.
+Object.assign(env,{URLSearchParams,location:{search:''}});
+element.after=()=>{};
+run(fs.readFileSync('public/network.js','utf8'));
+run(`room={seat:0};g=newMatch({mode:3,target:3,players:draft.players});
+ const sample={phase:'results',round:2,total:20,players:[2,1,2].map((points,seat)=>({
+  points,seat,side:Math.floor(seat/2),earned:Number(seat!==1),locked:true,elapsed:1500,streak:points
+ }))}`);
+const table=run('standings(sample)');
+assert(table.indexOf('Team 2')<table.indexOf('Team 1'));
+assert.match(table,/Your team/);
+assert.match(table,/1\.5<span class="gain">\+0\.5/);
+assert(!table.includes('Team 3'));
+assert.match(run("sample.players[1].points=2;sample.phase='finished';standings(sample)"),/Shared victory/);
+console.log('Team averages, personal highlight and shared victory passed');

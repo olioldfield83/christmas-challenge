@@ -44,6 +44,8 @@ function connect(){
   if(state.quiz)panel=false;
   if(!state.lobby)notice('');
   drawRoom();
+  // Reading the standings can leave a phone scrolled past the next timer.
+  if(changed&&(state.quiz?.phase==='open'||(g.phase==='quiz'&&g.q.selection===null)))window.scrollTo(0,0);
   if(changed&&state.seat===-1)effects(state.action);
  });
  socket.on('ended',message=>{
@@ -117,7 +119,7 @@ function controller(){
  else if(room.lobby)body=`<h3>✓ You’re in!</h3><p>You can change your age group until the host starts the match.</p>${ageChoices('age',me.age)}`;
  else if(g.phase==='empty'||(g.phase==='board'&&g.roll&&!destinations().length))body='<p>No fresh questions left. Check the host screen.</p>';
  else if(g.phase==='win')body=`<h3>🏆 ${team().members.map(name).join(' & ')}</h3><p>Christmas champions!</p>`;
- else if(g.phase==='quiz'&&g.q.selection!==null)body=`<h3>${g.q.selection===g.q.answers[0]?'Correct!':g.q.timedOut?'Time’s up! The answer was':'The answer was'}</h3><p>${g.q.answers[0]}</p><p>Waiting for the host to continue…</p>`;
+ else if(g.phase==='quiz'&&g.q.selection!==null)body=`<h3>${g.q.selection===g.q.answers[0]?'Correct!':g.q.timedOut?'Time’s up! The answer was':'The answer was'}</h3><p>${g.q.answers[0]}</p><p>${name(player())}${responseStats(g.q.elapsed,player().streak)}</p>${boardLeaders()}<p>Waiting for the host to continue…</p>`;
  else if(!mine)body=`<p>It’s ${name(player())}’s turn.</p><p>Watch the TV. Your controls will appear here automatically.</p>`;
  else if(g.phase==='board'){
   body=own.won.length>=g.target?btn('final','🎄 Grand final','primary'):g.roll?
@@ -130,18 +132,40 @@ function controller(){
  main.innerHTML=`<section class="card remote">${title}<div class="control">${body}</div>${btn('leave','Leave room')}</section>`;
 }
 function standings(quiz){
- const teams=g.teams.flatMap((side,i)=>{
-  const members=quiz.players.filter(p=>p.side===i);
+ const people=g.teams.flatMap(t=>t.members),individual=g.teams.length===6;
+ const final=quiz.phase==='finished';
+ const rows=rankRows(g.teams.flatMap((_,side)=>{
+  const members=quiz.players.filter(p=>p.side===side);
   if(!members.length)return [];
   const total=members.reduce((sum,p)=>sum+p.points,0);
-  const people=g.teams.flatMap(t=>t.members);
-  const prefix=g.teams.length===6?'':'Team '+(i+1)+' · ';
-  const title=prefix+members.map(p=>name(people[p.seat])).join(' & ');
-  return [{title,score:total/members.length}];
- }).sort((a,b)=>b.score-a.score);
- return teams.map(({title,score})=>
-  `<div class="standing"><span>${score===teams[0].score?'🏆 ':''}${title}</span><b>${Number(score.toFixed(2))} / ${quiz.total}</b></div>`
- ).join('');
+  const gained=members.reduce((sum,p)=>sum+p.earned,0);
+  return [{side,members,score:total/members.length,before:(total-gained)/members.length}];
+ }));
+ const number=n=>Number(n.toFixed(2));
+ const list=rows.map(({side,members,score,before,rank,change},index)=>{
+  const mine=members.some(p=>p.seat===room.seat);
+  const title=individual?name(people[members[0].seat]):'Team '+(side+1);
+  const details=members.map(p=>{
+   const who=individual?'':name(people[p.seat])+' · ';
+   if(final)return individual?'':who+p.points+' pts';
+   const result=p.timedOut?'Time’s up':!p.locked?'Skipped':p.earned?'✓ Correct':'Incorrect';
+   return who+result+responseStats(p.elapsed,p.streak);
+  }).join('<br>');
+  const badge=final&&rank<=3?['🥇','🥈','🥉'][rank-1]:'#'+rank;
+  return `<li class="standing ${mine?'mine':''} ${rank===1?'leader':''}" style="--order:${index}">
+   <b class="place" aria-label="Rank ${rank}">${badge}</b>
+   <div><strong>${title}</strong> ${mine?'<span class="you">'+(individual?'You':'Your team')+'</span>':''}
+   ${!final&&quiz.round>1?movement(change):''}
+   ${details?'<div class="stats">'+details+'</div>':''}</div>
+   <b>${number(score)}${final?' / '+quiz.total:'<span class="gain">+'+number(score-before)+'</span>'}</b>
+  </li>`;
+ }).join('');
+ const leaders=rows.filter(r=>r.rank===1).length;
+ const heading=final?(leaders>1?'🏆 Shared victory':'🏆 Champion'):'Live leaderboard';
+ return `<section class="leaders ${final?'podium':''}" aria-label="Standings">
+  <h4>${heading}</h4><ol>${list}</ol>
+  ${final?'':`<div class="legend">${individual?'Points':'Average points per player'} · + shows this round’s gain</div>`}
+ </section>`;
 }
 
 function drawQuiz(host){
@@ -158,12 +182,11 @@ function drawQuiz(host){
   ${host?btn('lobby','Return to lobby','primary'):'<p>Waiting for the host…</p>'}`;
  }else if(host){
   const open=quiz.phase==='open';
-  const cards=quiz.players.map(p=>{
+  const cards=open?quiz.players.map(p=>{
    const person=people[p.seat];
    const status=p.timedOut?'Time’s up':p.locked?'✓ Locked in':room.status[p.seat]==='online'?'Thinking…':'Reconnecting…';
-   const result=p.timedOut?'Time’s up':!p.locked?'Skipped':p.chosen===p.correct?'✓ Correct':'Incorrect';
-   return `<div class="playerStatus"><b>${name(person)}</b><div>${g.teams.length===6?'':'Team '+(p.side+1)+' · '}${open?status:result} · ${p.points} pts</div></div>`;
-  }).join('');
+   return `<div class="playerStatus"><b>${name(person)}</b><div>${g.teams.length===6?'':'Team '+(p.side+1)+' · '}${status} · ${p.points} pts</div></div>`;
+  }).join(''):'';
   const key=[...new Map(quiz.players.map(p=>[people[p.seat].age,p])).entries()]
    .map(([age,p])=>`<p><b>${levels[age]}</b> · ${p.picture||''} ${p.title}<br><strong>${p.correct}</strong></p>`).join('');
   const timers=new Map();
@@ -172,16 +195,15 @@ function drawQuiz(host){
    const age=people[p.seat].age;
    timers.set(p.deadline,timerBar(p.deadline,age,age===2?'Adults':'Juniors & Challengers'));
   }
-  body=heading+[...timers.values()].join('')+(open?progress:'')+`<div class="statusGrid">${cards}</div>`+
-   (open?`<p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${btn('reveal','Reveal early')}`:
-   `<div class="key">${key}</div>${btn('next',quiz.round===quiz.total?'Final scores →':'Next round →','primary')}`);
+  body=heading+(open?[...timers.values()].join('')+progress+`<div class="statusGrid">${cards}</div><p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${btn('reveal','Reveal early')}`:
+   `<div class="recap"><div class="key">${key}${btn('next',quiz.round===quiz.total?'Final scores →':'Next round →','primary')}</div>${standings(quiz)}</div>`);
  }else{
   const prompt=`${mine.picture?'<div class="picture">'+mine.picture+'</div>':''}<h3>${mine.title}</h3>`;
   const answers=mine.options.map((v,i)=>btn('submit:'+i,v)).join('');
   const result=mine.timedOut?'Time’s up':!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +1':'Incorrect';
-  body=heading+`<p>${name(people[mine.seat])} · ${mine.points} pts</p>`+prompt;
+  body=heading+`<p>${name(people[mine.seat])} · ${mine.points} ${mine.points===1?'pt':'pts'}</p>`+prompt;
   if(quiz.phase==='results'){
-   body+=`<div class="result">${result}</div><p>Your answer · ${mine.chosen??'Skipped'}<br>Correct answer · ${mine.correct}</p>`;
+   body+=`<div class="result">${result}</div><p>Your answer · ${mine.chosen??'Skipped'}<br>Correct answer · ${mine.correct}</p>${standings(quiz)}`;
   }else if(mine.timedOut){
    body+='<div class="result">Time’s up!</div><p>Waiting for the other players…</p>';
   }else if(mine.locked){
@@ -189,7 +211,7 @@ function drawQuiz(host){
   }else body+=timerBar(mine.deadline,people[mine.seat].age)+`<p>Tap once to lock in your answer.</p><div class="grid">${answers}</div>`;
   if(!room.hostOnline)body+='<p>Host reconnecting…</p>';
  }
- main.innerHTML=`<section class="card ${host?'quizHost':'remote'}">${body}</section>`;
+ main.innerHTML=`<section class="card ${host?'quizHost '+quiz.phase:'remote'}">${body}</section>`;
 }
 
 function drawRoom(){

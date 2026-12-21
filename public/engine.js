@@ -71,6 +71,7 @@ function next(){
   if(g.phase!=='quiz'||g.q.selection!==null||now<g.q.deadline)return false;
   g.q.selection='';
   g.q.timedOut=true;
+  player().streak=0;
   if(g.final)g.final.count++;
   return true;
  }
@@ -85,6 +86,8 @@ function next(){
    case 'final':final();break;
    case 'answer':{
     const q=g.q;q.selection=q.options[i];if(g.final)g.final.count++;
+    q.elapsed=Math.max(0,now-(q.deadline-questionMs(q.age)));
+    player().streak=q.selection===q.answers[0]?(player().streak||0)+1:0;
     if(q.selection===q.answers[0]){
      team().points++;if(g.final)g.final.hits++;else team().won.push(q.c);
     }
