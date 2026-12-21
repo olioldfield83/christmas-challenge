@@ -134,8 +134,8 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
 .statusGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin:15px auto}
 .playerStatus,.standing{padding:12px;background:#ffffff0e;border:1px solid #ffffff30;border-radius:12px;overflow-wrap:anywhere}
 .playerStatus div,.key strong,.progress,.standing b{color:var(--gold)}
-.standing{display:flex;justify-content:space-between;gap:8px;margin:8px 0;text-align:left}
-.standing b{flex-shrink:0}
+.standing{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:8px 0;text-align:left}
+.standing b{text-align:right;font-variant-numeric:tabular-nums}
 .key p{margin:12px 0;line-height:1.35}
 
 .history{border-collapse:collapse;width:100%;font-size:clamp(.7rem,2vw,.95rem)}
@@ -150,3 +150,35 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
 .countdown b{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums;font-size:1.25em}
 .countdown.urgent{color:#ffab92}
 @media(prefers-reduced-motion:no-preference){.countdown i{transition:transform 50ms linear}}
+
+.quizHost.results{width:min(1140px,94vw);padding:clamp(16px,2vw,28px)}
+.recap{display:grid;gap:28px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center}
+.leaders h4,.boardLeaders h4{margin:14px 0 8px;font:700 1.3rem Georgia;color:var(--gold)}
+.leaders ol{list-style:none;padding:0;margin:0}
+.standing{padding:9px 12px;font-size:.96rem}
+.standing.leader{border-color:#ffda8899;background:linear-gradient(105deg,#ffda8824,#ffda8808)}
+.standing.mine{box-shadow:inset 4px 0 #80ebd6}
+.standing .place{min-width:2em;text-align:center}
+.you,.up,.down,.gain{font-size:.8rem;font-weight:700;white-space:nowrap}
+.you,.up{color:#80ebd6}
+.down{color:#ffab92}
+.gain{display:block;color:#fff9e8}
+.stats,.legend{font-size:.84rem;color:#dae7fb;line-height:1.35}
+.podium .place{font-size:1.4rem}
+.podium .leader{background:linear-gradient(110deg,#ffda8844,#ffda8811);border-color:var(--gold)}
+.boardLeaders>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px}
+.boardLeaders>div>div{padding:6px 9px;border-radius:10px;background:#ffffff0e;overflow-wrap:anywhere;font-size:.9rem}
+.boardLeaders b{color:var(--gold)}
+.boardLeaders .current{outline:1px solid var(--gold)}
+@media(max-width:850px){.recap{grid-template-columns:1fr;gap:8px}.standing{padding:8px;gap:5px}}
+@media(prefers-reduced-motion:no-preference){
+ .standing{animation:placeIn .28s ease-out backwards;animation-delay:calc(var(--order)*45ms)}
+ .podium .leader .place{animation:celebrate .7s ease-out .35s}
+ @keyframes placeIn{from{opacity:0;transform:translateY(10px)}}
+ @keyframes celebrate{50%{transform:scale(1.42) rotate(-10deg)}}
+}
+@media(min-width:851px) and (max-height:800px){
+ .quizHost.results{padding:12px 22px}
+ .quizHost.results h3,.quizHost.results h4{margin:5px 0}
+ .quizHost.results .standing{margin:5px 0;padding:6px 10px}
+}

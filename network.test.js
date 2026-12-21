@@ -51,11 +51,16 @@ async function together(host,phones){
   assert.equal(host.state.rev,rev);
   assert.equal(host.state.quiz.phase,'open');
   assert(!('chosen' in host.state.quiz.players[0]));
+  assert(host.state.quiz.players.every(p=>!('earned' in p||'elapsed' in p||'streak' in p)));
   if(n===2)host.sendMove('reveal',rev);
   else phones.slice(1).forEach((p,i)=>p.sendMove(actions[i+1],rev));
   await until(()=>[host,...phones].every(p=>p.state.quiz.phase==='results'));
   const rows=host.state.quiz.players;
   assert.equal(rows[0].points,n);
+  assert.equal(rows[0].streak,n);assert.equal(rows[0].earned,1);
+  assert.equal(rows[1].streak,n===1?1:n-2);
+  assert.equal(rows[5].streak,0);assert.equal(rows[5].earned,0);
+  assert(rows.every(p=>p.locked?Number.isFinite(p.elapsed)&&p.elapsed>=0:p.elapsed===null));
   assert.equal(rows[1].points,n-(n>=2?1:0));
   assert.equal(rows[5].points,0);
   assert(rows.every(p=>p.correct));

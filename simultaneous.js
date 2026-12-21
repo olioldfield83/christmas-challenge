@@ -6,7 +6,7 @@ function startQuiz(game,seats){
  const size=game.teams[0].members.length;
  const participants=[];
  seats.forEach((member,seat)=>{
-  if(member?.socket)participants.push({seat,side:Math.floor(seat/size),points:0});
+  if(member?.socket)participants.push({seat,side:Math.floor(seat/size),points:0,streak:0});
  });
  if(participants.length<2)return null;
  // Schedule only rounds with a fresh question for every participating age.
@@ -47,6 +47,7 @@ function openRound(game,quiz){
   player.question=byAge.get(age);
   player.options=shuffle(player.question.answers);
   player.answer=null;
+  player.elapsed=null;
   player.deadline=start+questionMs(age);
   player.timedOut=false;
  }
@@ -56,7 +57,9 @@ function openRound(game,quiz){
 function reveal(quiz){
  quiz.phase='results';
  for(const p of quiz.participants){
-  if(p.options[p.answer]===p.question.answers[0])p.points++;
+  p.earned=Number(p.options[p.answer]===p.question.answers[0]);
+  p.points+=p.earned;
+  p.streak=p.earned?p.streak+1:0;
  }
 }
 
@@ -76,7 +79,7 @@ function expireQuiz(quiz,now=Date.now()){
 // Submissions share a revision until the reveal. Advancing on every answer
 // would reject other phones sending valid answers at the same time.
 function playQuiz(game,quiz,seat,action){
- const expired=expireQuiz(quiz);
+ const now=Date.now(),expired=expireQuiz(quiz,now);
  if(expired==='advance')return expired;
  if(quiz.phase==='open'){
   if(seat===-1&&action==='reveal'){
@@ -88,6 +91,7 @@ function playQuiz(game,quiz,seat,action){
   const index=Number(action.at(-1));
   if(index>=player.options.length)return expired;
   player.answer=index;
+  player.elapsed=Math.max(0,now-(player.deadline-questionMs(player.question.age)));
   if(quiz.participants.some(pending))return 'locked';
   reveal(quiz);
   return 'advance';
@@ -105,6 +109,9 @@ function quizView(quiz,seat){
  const players=quiz.participants.map(p=>{
   const row={seat:p.seat,side:p.side,points:p.points,locked:p.answer!==null,deadline:p.deadline,timedOut:p.timedOut};
   if(visible){
+   row.earned=p.earned;
+   row.streak=p.streak;
+   row.elapsed=p.elapsed;
    row.chosen=p.options[p.answer]??null;
    row.correct=p.question.answers[0];
   }

@@ -117,7 +117,7 @@ function home(){
  main.innerHTML=`<section class="hero"><div class="kicker">✦ The Great ✦</div><h1>Christmas<br><em>Challenge</em></h1><div class="row">${g&&g.phase!=='win'?btn('resume','Resume game','primary')+btn('setup','New game'):btn('setup','Single screen')}</div><div class="actions">${btn('host','Host with phones','primary')}${btn('join','Join a room')}${btn('history','Question history')}</div></section>`;
 }
 function rules(){
- modal.innerHTML=`<h3>Beat the clock</h3><p>Adults have 10 seconds. Juniors and Challengers have 15. The final five seconds tick with sound on. Unanswered questions score zero. Results appear when everyone has answered or run out of time.</p><h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. There’s no speed bonus. The highest average per team wins after up to ${cats.length*2} rounds.</p><h3>Board game</h3><p>For phone play, choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
+ modal.innerHTML=`<h3>Beat the clock</h3><p>Adults have 10 seconds. Juniors and Challengers have 15. The final five seconds tick with sound on. Unanswered questions score zero. Results appear when everyone has answered or run out of time.</p><h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. The leaderboard shows position changes, answer times and consecutive correct answers after each reveal. There’s no speed bonus. The highest average per team wins after up to ${cats.length*2} rounds.</p><h3>Board game</h3><p>For phone play, choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
  <p>Roll the die and choose a glowing stop in either direction. If you land on a colour you own, choose any missing colour. A six gives free choice too.</p>
  <p>Get the answer right to earn that bauble. Each side can swap one regular question per game. Take turns whether you get it right or wrong.</p>
  <p>Collect your target number of different colours to go straight to the tree. Get three right out of five to win. Miss out and you can try the final again on your next turn.</p>${btn('close','Got it','primary')}`;
@@ -146,8 +146,34 @@ const team=()=>g.teams[g.turn],player=()=>team().members[team().index];
 const name=p=>p.token+' '+esc(p.name);
 const label=(t,i)=>t.members.length===1?name(t.members[0]):t.members.map(p=>p.token).join('')+' Team '+(i+1);
 const dots=t=>cats.map((c,i)=>`<i class="dot" title="${c}" style="--fill:${t.won.includes(i)?colours[i]:'transparent'}"></i>`).join('');
+// Equal scores share a position. Compare unrounded scores before formatting.
+function rankRows(rows){
+ const place=(row,key)=>1+rows.filter(other=>other[key]>row[key]).length;
+ return rows.map(row=>{
+  const rank=place(row,'score');
+  return {...row,rank,change:place(row,'before')-rank};
+ }).sort((a,b)=>a.rank-b.rank);
+}
+function movement(n){
+ return n?`<span class="${n>0?'up':'down'}" aria-label="${n>0?'Up':'Down'} ${Math.abs(n)} places">${n>0?'▲':'▼'}${Math.abs(n)}</span>`:'';
+}
+function responseStats(ms,streak){
+ return (ms==null?'':' · '+(ms/1000).toFixed(1)+'s')+(streak>=2?' · 🔥 '+streak+' in a row':'');
+}
+function boardRanks(){
+ const earned=g.phase==='quiz'&&!g.final&&g.q.selection!==null&&g.q.selection===g.q.answers[0];
+ return rankRows(g.teams.map((t,i)=>({
+  i,t,score:t.won.length,before:t.won.length-Number(earned&&i===g.turn)
+ })));
+}
+function boardLeaders(){
+ return `<section class="boardLeaders"><h4>Live leaderboard · Baubles</h4>
+ <div>${boardRanks().map(({rank,t,i,score,change})=>
+  `<div class="${i===g.turn?'current':''}">#${rank} ${label(t,i)} ${movement(change)} <b>${score}/${g.target}</b></div>`
+ ).join('')}</div></section>`;
+}
 function score(){
- return '<div class="score">'+g.teams.map((t,i)=>`<div class="${i===g.turn?'active':''}">${label(t,i)} · ${t.won.length}/${g.target}<br>${dots(t)}</div>`).join('')+'</div>';
+ return '<div class="score">'+boardRanks().map(({t,i,rank})=>`<div class="${i===g.turn?'active':''}">#${rank} ${label(t,i)} · ${t.won.length}/${g.target}<br>${dots(t)}</div>`).join('')+'</div>';
 }
 const currentRules=()=>engine(g,g.used?questions:undefined);
 const destinations=()=>currentRules().destinations();
@@ -176,7 +202,8 @@ function quiz(){
  ${answered?'':timerBar(q.deadline,q.age)}
  ${q.picture?'<div class="picture">'+q.picture+'</div>':''}<h3>${q.title}</h3>
  <div class="answers">${q.options.map((v,i)=>`<button data-act="answer:${i}" ${answered?'disabled':''} class="${!answered?'':v===q.answers[0]?'right':v===q.selection?'wrong':''}">${v}</button>`).join('')}</div>
- ${answered?`<div class="result">${ok?(f?'Correct!':'Correct! You earned a bauble.'):(q.timedOut?'Time’s up! The answer was ':'The answer was ')+q.answers[0]+'.'}</div>
+ ${answered?`<div class="result">${ok?(f?'Correct!':'Correct! You earned a bauble.'):(q.timedOut?'Time’s up! The answer was ':'The answer was ')+q.answers[0]+'.'}${responseStats(q.elapsed,player().streak)}</div>
+ ${boardLeaders()}
  <div class="actions">${btn('next',f?(f.hits===3?'Light the tree':f.count-f.hits===3?'Pass the turn':'Next question'):t.won.length>=g.target?'Enter grand final':'Next turn →','primary')}</div>`:
  '<div class="actions">'+(currentRules().canSwap()?btn('swap','↻ Swap question (1)'):'')+btn('home','Save & exit')+'</div>'}
  </section>`;

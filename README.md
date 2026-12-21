@@ -26,6 +26,14 @@ Everyone answers at once. Each age group receives its own question in the same c
 
 Correct answers score one point, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After the last round, choose **Final scores** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
 
+## Live leaderboard
+
+After each reveal, the host and phones show the current standings. In Everyone answers, the gold number is the total and the smaller + figure is the latest round’s gain. Arrows show changes since the previous round. Equal scores share a place. Team averages are ranked before rounding. Each phone highlights its player or team.
+
+Answer times run from the server opening a question to receiving the answer, so they include network delay. Speed never affects points. A flame marks two or more consecutive correct answers by a player. A wrong answer, skip or timeout resets their streak.
+
+On the board, ranks follow baubles collected. The grand final still decides the winner.
+
 ### Connection help
 
 - If a phone cannot load the game, check both devices are on the same home network. Guest networks may block connections between devices. If macOS asks about Node receiving incoming connections, allow the game on your trusted network.
