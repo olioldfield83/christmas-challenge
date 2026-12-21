@@ -267,3 +267,43 @@ assert.equal(quizView(gamble,1).players[0].wager,undefined);
 assert.equal(playQuiz(wagerGame,gamble,-1,'next'),'advance');
 assert.equal(quizView(gamble,-1).players[0].points,1);
 console.log('Wager limits, deadlines, privacy, losses and zero-risk answers passed');
+
+// The same eye detail appears on every device, with no identifying credits
+// in the open view. Standalone and mixed games use the same photo IDs.
+const portraits=require('./eyes');
+assert.equal(new Set(portraits.map(p=>p.title)).size,10);
+const ids=portraits.map((p,id)=>{
+ const [x,y,w,h]=p.box;
+ assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=p.w&&y+h<=p.h);
+ assert(fs.existsSync('public/eyes/'+id+'.jpg'));
+ return id;
+});
+for(const standalone of [true,false]){
+ const match=newMatch(roster);
+ const session=startQuiz(match,seats,standalone?[]:tracks,false,ids,standalone);
+ const seen=new Set();
+ assert.equal(session.order.length,standalone?10:29);
+ while(session.phase!=='finished'){
+  const host=quizView(session,-1);
+  if(!host.eye){skipRound(match,session);continue}
+  const id=host.eye.id;
+  assert(!seen.has(id));seen.add(id);
+  assert(!host.music&&!host.finalRound);
+  assert(!('url' in host.eye||'author' in host.eye||'title' in host.eye));
+  for(const p of session.participants){
+   const phone=quizView(session,p.seat);
+   assert.deepEqual(phone.eye,host.eye);
+   assert.equal(phone.shown,undefined);
+   assert.equal(p.question.answers[0],portraits[id].title);
+   assert.equal(new Set(p.options).size,p.question.age===0?3:4);
+   playQuiz(match,session,p.seat,correct(p));
+  }
+  const result=quizView(session,-1);
+  assert.equal(result.eye.url,portraits[id].url);
+  assert(result.players.every(p=>p.earned===1&&p.correct===portraits[id].title));
+  playQuiz(match,session,-1,'next');
+ }
+ assert.equal(seen.size,standalone?10:2);
+ assert.equal(match.used.length,standalone?0:75);
+}
+console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and history passed');
