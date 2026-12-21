@@ -1,8 +1,9 @@
 // One shared category per round. Keep the answer key and submissions on the server.
+const portraits=require('./eyes');
 const bank=require('./public/questions');
 const {pick,shuffle,questionMs}=require('./public/engine');
 
-function startQuiz(game,seats,tracks=[],musicOnly=false){
+function startQuiz(game,seats,tracks=[],musicOnly=false,eyes=[],eyesOnly=false){
  const participants=[];
  const sides=game.teams.flatMap((t,side)=>t.members.map(()=>side));
  sides.forEach((side,seat)=>{
@@ -18,7 +19,7 @@ function startQuiz(game,seats,tracks=[],musicOnly=false){
   pack.filter(q=>q.age===age&&!used.has(q.id)).length
  )));
  const order=[],limit=bank.length*2+5;
- while(!musicOnly&&order.length<limit){
+ while(!musicOnly&&!eyesOnly&&order.length<limit){
   const pass=shuffle(capacity.map((_,i)=>i).filter(i=>capacity[i]>0));
   if(!pass.length)break;
   if(pass.length>1&&order.at(-1)===pass[0])[pass[0],pass[1]]=[pass[1],pass[0]];
@@ -34,28 +35,33 @@ function startQuiz(game,seats,tracks=[],musicOnly=false){
  const fresh=shuffle(tracks.filter(t=>!t.used));
  const clips=musicOnly?fresh:fresh.slice(0,2);
  clips.forEach((clip,i)=>order.splice(musicOnly?i:5+i*11,0,clip));
+ const pictures=shuffle(eyes).slice(0,eyesOnly?eyes.length:2);
+ pictures.forEach((eye,i)=>order.splice(eyesOnly?i:3+i*11,0,{eye}));
  const finalStart=order.length;
  order.push(...finale);
  if(!order.length)return null;
- const quiz={participants,order,index:0,finalStart,tracks,musicOnly,played:[]};
+ const quiz={participants,order,index:0,finalStart,tracks,musicOnly,played:[],eyesOnly,shown:[]};
  openRound(game,quiz);
  return quiz;
 }
 
 function openRound(game,quiz){
  const category=quiz.order[quiz.index];
- const clip=typeof category==='object'?category:null;
+ const portrait=portraits[category.eye];
+ if(portrait)quiz.shown.push(category.eye);
+ const clip=typeof category==='object'&&!portrait?category:null;
  if(clip)quiz.played.push(clip.title);
- const alternatives=clip?shuffle(quiz.tracks.filter(t=>t!==clip).map(t=>t.title)):[];
+ const shared=portrait||clip;
+ const alternatives=shared?shuffle((portrait?portraits:quiz.tracks).filter(t=>t!==shared).map(t=>t.title)):[];
  const people=game.teams.flatMap(t=>t.members);
  const byAge=new Map(),start=Date.now();
  for(const player of quiz.participants){
   const age=people[player.seat].age;
   if(!byAge.has(age)){
-   const question=clip?{age,title:'Which song is playing?',picture:'',
-    answers:[clip.title,...alternatives.slice(0,age===0?2:3)]}:pick(bank[category].filter(q=>q.age===age&&!game.used.includes(q.id)));
+   const question=shared?{age,title:portrait?'Whose eyes are these?':'Which song is playing?',picture:'',
+    answers:[shared.title,...alternatives.slice(0,age===0?2:3)]}:pick(bank[category].filter(q=>q.age===age&&!game.used.includes(q.id)));
    byAge.set(age,question);
-   if(!clip)game.used.push(question.id);
+   if(!shared)game.used.push(question.id);
   }
   player.question=byAge.get(age);
   player.options=shuffle(player.question.answers);
@@ -183,10 +189,14 @@ function quizView(quiz,seat){
   }
   return row;
  });
- const item=quiz.order[quiz.index],music=typeof item==='object';
+ const item=quiz.order[quiz.index],photo=portraits[item.eye],music=typeof item==='object'&&!photo;
+ // Keep source links and names off the clue screen until the answer reveal.
+ const eye=photo?{id:item.eye,w:photo.w,h:photo.h,box:photo.box}:undefined;
+ if(eye&&visible)Object.assign(eye,{author:photo.author,url:photo.url,license:photo.license});
  return {phase:quiz.phase,round:quiz.index+1,total:quiz.order.length,
   finalCount:quiz.order.length-quiz.finalStart,finalRound:Math.max(0,quiz.index-quiz.finalStart+1),last,
-  category:music?5:item,music,musicOnly:quiz.musicOnly,players,
+  eye,eyesOnly:quiz.eyesOnly,shown:seat===-1?quiz.shown:undefined,
+  category:eye?3:music?5:item,music,musicOnly:quiz.musicOnly,players,
   played:seat===-1?quiz.played:undefined};
 }
 module.exports={expireQuiz,pending,startQuiz,playQuiz,quizView};

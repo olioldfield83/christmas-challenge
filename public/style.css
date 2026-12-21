@@ -200,3 +200,7 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
  .grandPodium .leader{animation-delay:1.25s}
  .grandPodium .leader .place{animation-delay:1.5s}
 }
+
+.eyeClue{display:block;width:min(100%,420px);margin:12px auto;overflow:hidden;border-radius:16px;outline:2px solid var(--gold);background:#051a39;pointer-events:none;user-select:none}
+.photoCredit{font-size:.8rem;color:#dbe7f8;margin-bottom:12px}
+.photoCredit a{color:var(--gold)}

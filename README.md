@@ -28,7 +28,7 @@ The server must receive answers before the deadline. Refreshing, disconnecting o
 
 ## Everyone answers
 
-Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. A full quiz has 20 regular trivia questions, up to two optional music clips and five final questions. The board game bauble target does not affect quiz length.
+Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. A full quiz has 20 regular trivia questions, up to two optional music clips, two optional Celebrity Eyes clues and five final questions. The board game bauble target does not affect quiz length.
 
 Everyone answers at once. Each age group receives its own question in the same category. Options are shuffled per phone. A tap locks in the first answer. The TV shows progress until all answers are in. The host can choose **Reveal early** to count outstanding answers as skips. Refresh the same tab to reconnect with a locked answer intact.
 
@@ -43,6 +43,14 @@ On the last question everyone sees the category first. Each player gets 20 secon
 - Correct answers earn two points plus the wager.
 - Wrong or missed answers lose only the wager. With a zero wager a correct answer still earns two points.
 - The host cannot reveal this question early. The answer appears first, then **Reveal podium** shows each wager and the final scores. Team averages include the individual gains and losses.
+
+## Celebrity Eyes
+
+Choose **Host with phones** and **Open phone lobby**, then **Celebrity Eyes** for a standalone quiz with ten photos. Everyone answers also includes up to two fresh eye clues by default. Untick the option in the lobby to skip them. The existing emoji questions and board game stay unchanged.
+
+Everyone sees the same eye detail on the host and phones. Pick the name within 20 seconds for one point. Juniors get three choices and other players get four. The answer reveal includes photo credits. The host browser remembers shown photos across both modes. **Reset picture history** makes them available again.
+
+Portraits are bundled with the game. Only the eye area is displayed in the quiz, but anyone inspecting the underlying image files can see the source portraits. See [photo credits and licences](PHOTO-CREDITS.md).
 
 ## Name that tune
 
