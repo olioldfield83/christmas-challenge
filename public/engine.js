@@ -1,5 +1,5 @@
-const cats=['Christmas','Film & TV','General knowledge','Picture round','UK news 2026','Music'];
-const icons=['🎅','🎬','🌍','🖼️','📰','🎵'], colours=['#fa5366','#bd86fa','#5cbafa','#50dba6','#ff9754','#ffe265'];
+const cats=['Christmas','Film & TV','General knowledge','Picture round','UK news 2026','Music','Sport','Animals & nature','Science & tech','Weird & wonderful'];
+const icons=['🎅','🎬','🌍','🖼️','📰','🎵','⚽','🐘','🔬','🤪'], colours=['#fa5366','#bd86fa','#5cbafa','#50dba6','#ff9754','#ffe265','#fd9ac4','#9bd755','#67e8f9','#f5eee0'];
 const levels=['Junior · 7–9','Challenger · 10–13','Adult'];
 const tokens=['🎅','⛄','🦌','🐧','🧝','🍪','🐻‍❄️','🎁','🛷','🔔','🦊','🐰','🦉','🐿️','🐭','🐱'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -17,7 +17,7 @@ const team=()=>g.teams[g.turn],player=()=>team().members[team().index];
 function destinations(){
  const t=team(),d=g.roll;
  if(!d)return [];
- const choices=[...new Set([(t.pos+d)%6,(t.pos+6-d)%6])];
+ const choices=[...new Set([(t.pos+d)%cats.length,(t.pos+cats.length-d)%cats.length])];
  return d===6||choices.some(i=>t.won.includes(i))?cats.map((_,i)=>i).filter(i=>!t.won.includes(i)):choices;
 }
 function ask(c){
@@ -33,7 +33,7 @@ function ask(c){
 }
 function rotate(){team().index=(team().index+1)%team().members.length}
 function final(){
- g.final={hits:0,count:0,order:shuffle([0,1,2,3,4,5])};ask(g.final.order[0]);
+ g.final={hits:0,count:0,order:shuffle(cats.map((_,i)=>i)).slice(0,5)};ask(g.final.order[0]);
 }
 function next(){
  const f=g.final;

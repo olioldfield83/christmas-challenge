@@ -12,11 +12,11 @@
 
 ## Everyone answers
 
-Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The quiz has 12 rounds, two per category, independent of the board game bauble target.
+Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The quiz has 20 rounds, two per category, independent of the board game bauble target.
 
 Everyone answers at once. Each age group receives its own question in the same category. Options are shuffled per phone. A tap locks in the first answer. The TV shows progress until all answers are in. The host can choose **Reveal early** to count outstanding answers as skips. Refresh the same tab to reconnect with a locked answer intact.
 
-Correct answers score one point, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After round 12, choose **Final scores** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
+Correct answers score one point, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After round 20, choose **Final scores** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
 
 ### Connection help
 
@@ -29,7 +29,7 @@ Correct answers score one point, with no speed bonus. A team’s score is the av
 
 Choose an open place on the team you want. Type up to 18 characters, choose one of the available character icons and select your age group. Tap Join game. Connected phones and places named by the host keep their characters. Choosing the character of an unclaimed default place swaps its icon with yours. If another player takes your choice first, select a free place and character again. The host can release a place to allow a new phone to take it.
 
-There are 288 questions across six categories, each with 15 Junior, 15 Challenger and 18 Adult questions. A pool cycles after every question for that age and category has been used.
+There are 900 questions across ten categories, each with 25 Junior, 25 Challenger and 40 Adult questions. A pool cycles after every question for that age and category has been used.
 
 ## Family setup
 
@@ -38,7 +38,7 @@ Three pairs is the default. Players 2 and 4 are set to the younger and older chi
 ## Development and future hosting
 
 - public/engine.js runs the same game rules locally and on the server. public/game.js draws the host board. public/network.js handles the lobby, reconnection and phone UI. server.js coordinates rooms and generates QR codes locally.
-- public/questions.js holds the question pack. Each category has 15 junior questions, 15 challenger questions and then adult questions. The first answer is correct before shuffling. A ~ separates a picture clue from the prompt. Use trusted content only. Questions cycle after a pool is exhausted.
+- public/questions.js holds the question pack. Each category has three separate age blocks (25 Junior, 25 Challenger and 40 Adult). The first answer is correct before shuffling. A ~ separates a picture clue from the prompt. Use trusted content only. Questions cycle after a pool is exhausted.
 - Run `npm test` for the nine game configurations and live Socket.IO checks on port 3187. Set TEST_PORT if necessary.
 - For Render use a **Web Service** with a single Node instance. Use the folder containing package.json as the root. Build with `npm ci && npm run build` and start with `npm start`. Visit the hosted HTTPS address to create the room. Use the same address on phones. A restart or new deployment clears active rooms. This project has not been deployed.
 
@@ -59,3 +59,11 @@ Three pairs is the default. Players 2 and 4 are set to the younger and older chi
 - https://www.royalmint.com/aboutus/press-centre/first-coins-of-2026-revealed-by-the-royal-mint/
 - https://www.teamgb.com/athlete/matt-weston/373KNIEJTTHmrbQriVsZLV
 - https://www.rctcbc.gov.uk/EN/Newsroom/PressReleases/2026/December/CabinetbacksPontypriddsbidtobecomeUKTownofCulture.aspx
+- https://www.bafta.org/media-centre/press-releases/winners-announced-2026-film-awards/
+- https://www.londonmarathonevents.co.uk/london-marathon/article/2026-tcs-london-marathon-makes-sporting-history-sawe-breaks-landmark-two
+- https://www.teamgb.com/article/team-gbs-2026-in-review-the-most-successful-winter-olympics-and-la-2028-hopefuls-shine/1d8XBTqGZ2SDM50u7JzuWI
+- https://www.premierleague.com/en/news/4591856
+- https://www.royal.uk/news-and-activity/2026-03-31/the-king-and-queen-will-undertake-a-state-visit-to-the-united-states
+- https://www.gov.uk/government/publications/visit-a-national-trail-in-england/the-king-charles-iii-england-coast-path-national-trail
+- https://thebookerprizes.com/the-booker-library/prize-years/2026
+- https://www.eurovision.com/stories/bbc-announces-search-for-burgas-2027-song/

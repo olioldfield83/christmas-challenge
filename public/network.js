@@ -99,7 +99,7 @@ function lobby(){
  ${btn('wifi','Update QR code')}</details>`:''}</div>
  <div><div class="places">${players.map((p,i)=>`<div><span>${name(p)}<br><span class="groupLabel">${levels[p.age]}</span></span>${room.status[i]==='open'?'<small>Open</small>':btn('release:'+i,room.status[i]==='away'?'Away · Release':'✓ In · Release')}</div>`).join('')}</div>
  <p>Use the same Wi-Fi at home. The board game also works with shared devices.</p></div></div>
- ${room.lobby?`<div class="quizInvite"><strong>Everyone answers</strong> · 12 rounds · 1 phone per player<br>One point per correct answer. Team scores are averaged per player.<br><button class="primary" data-act="together" ${room.status.filter(x=>x==='online').length<2?'disabled':''}>Everyone answers · ${room.status.filter(x=>x==='online').length} connected</button><div>Only connected players take part. Minimum 2.</div></div>`:''}
+ ${room.lobby?`<div class="quizInvite"><strong>Everyone answers</strong> · ${cats.length*2} rounds · 1 phone per player<br>One point per correct answer. Team scores are averaged per player.<br><button class="primary" data-act="together" ${room.status.filter(x=>x==='online').length<2?'disabled':''}>Everyone answers · ${room.status.filter(x=>x==='online').length} connected</button><div>Only connected players take part. Minimum 2.</div></div>`:''}
  <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}${room.lobby?btn('begin','Start board game →'):btn('backgame','Back to game','primary')}</div></section>`;
 }
 function controller(){
