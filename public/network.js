@@ -136,7 +136,6 @@ function lobby(){
  <button data-act="begin" ${disabled}>Start board game →</button></div></div>
  ${musicSettings()}
  <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}</div></section>`;
- $('#songs').onchange=e=>loadSongs([...e.target.files]);
  $('#includeMusic').onchange=e=>{includeMusic=e.target.checked};
 }
 function controller(){
@@ -279,7 +278,6 @@ function networkClick(action){
   if(action==='address'){linkIndex=(linkIndex+1)%links.length;lobby();return true}
   if(action==='backgame'){panel=false;drawRoom();return true}
   if(action==='reveal'&&!confirm('Reveal now? Unanswered questions will score zero.'))return true;
-  if(action==='carols'){recordings.clear();lobby();return true}
   if(action==='resetSongs'){
    if(confirm('Make all songs available again?')){
     try{localStorage.removeItem(musicKey)}catch{storageWarning()}
@@ -288,20 +286,16 @@ function networkClick(action){
    return true;
   }
   if(action==='replaySong'){
-   if(!recordings.has(room.quiz.played.at(-1))&&!Object.hasOwn(carols,room.quiz.played.at(-1))){
-    notice('This recording is unavailable after a refresh. Close the room and reselect your files.');return true;
-   }
    if(muted||!audio){notice('Turn sound on to play the clip.');return true}
    audio.resume().then(()=>{if(room?.quiz?.music&&room.quiz.phase==='open'){playClip(room.quiz,true);drawRoom()}});
    return true;
   }
   if(action==='music'||action==='together'){
-   if(loadingSongs){notice('Wait for your clips to finish loading.');return true}
    const tracks=action==='music'||includeMusic?playlist():[];
    if(tracks.some(t=>!t.used)&&(muted||!audio)){
     notice('Turn sound on for music or untick the music option for Everyone answers.');return true;
    }
-   socket.emit('command',{action,rev:room.rev,tracks});return true;
+   socket.emit('command',{action,rev:room.rev,heard:tracks.map(t=>t.used)});return true;
   }
   if(action==='begin')panel=false;
   if(['end','leave'].includes(action)&&!confirm(action==='end'?'Close the room for everyone?':'Leave this room?'))return true;

@@ -38,10 +38,8 @@ Correct answers score one point, with no speed bonus. A team’s score is the av
 
 Choose **Host with phones** and **Open phone lobby**. Turn on the host speakers, connect 2–6 players and choose **Name that tune** for a standalone music quiz. **Everyone answers** also adds up to two listening questions unless you untick the music option. Board games keep their existing text-based Music category.
 
-- The default set contains eight traditional Christmas melodies played with synthesised bells. No music subscription is needed.
-- For real recordings, select **4–20 local audio files together** on the host before starting. Use browser-playable files such as MP3 or WAV, at least three seconds long and up to 20 MB each. Give each file a distinct song title of at most 80 characters, without angle brackets. The extension is removed automatically. Use music you have permission to play.
-- The host plays the first 20 seconds, looping shorter clips. Replay restarts the clip without extending the timer. The music stops on reveal. Phones show three choices for Juniors and four for other players. Scoring is the same as Everyone answers.
-- Audio stays in the host tab. Only the song titles and whether they have been played go to the game server. Keep the tab open and avoid refreshing during a game with your own files. After a refresh you need to select the files again in the lobby.
+- The game includes eight traditional Christmas melodies played with synthesised bells. No files or music subscription are needed.
+- The host plays each tune for up to 20 seconds. Replay restarts the clip without extending the timer. The music stops on reveal. Phones show three choices for Juniors and four for other players. Scoring is the same as Everyone answers.
 - Played titles are remembered separately from trivia questions on this browser. Choose **Reset music history** in the lobby to use them again.
 
 ## Live leaderboard

@@ -4,6 +4,7 @@ const {Server}=require('socket.io'),QR=require('qrcode');
 const {newMatch,engine,tokens,joinedTeams,activeSeat}=require('./public/engine');
 const {expireQuiz,pending,startQuiz,playQuiz,quizView}=require('./simultaneous');
 const bank=require('./public/questions');
+const songTitles=require('./public/music');
 const port=Number(process.env.PORT||3001);
 let interfaces={};try{interfaces=os.networkInterfaces()}catch{}
 function localAddress(ip){
@@ -180,13 +181,11 @@ io.on('connection',socket=>{
    const teams=joinedTeams(r.game.teams,r.seats.map(m=>!!m?.socket));
    const game={...r.game,teams:structuredClone(teams)};
    if(a==='together'||a==='music'){
-    const tracks=msg.tracks??[];
-    if(!Array.isArray(tracks)||tracks.length>20||(tracks.length&&tracks.length<4)||
-     !tracks.every(t=>typeof t?.title==='string'&&t.title.trim()&&t.title.length<=80&&
-      !/[<>\x00-\x1f]/.test(t.title)&&typeof t.used==='boolean')||
-     new Set(tracks.map(t=>t.title.trim().toLowerCase())).size!==tracks.length)
-     return warn('Choose 4–20 songs with distinct titles.');
-    if(a==='music'&&!tracks.some(t=>!t.used))return warn('No fresh songs. Choose different files or reset music history.');
+    const heard=msg.heard??[];
+    if(!Array.isArray(heard)||(heard.length&&heard.length!==songTitles.length)||
+     !heard.every(value=>typeof value==='boolean'))return warn('Invalid music history.');
+    const tracks=heard.length||a==='music'?songTitles.map((title,i)=>({title,used:!!heard[i]})):[];
+    if(a==='music'&&!tracks.some(t=>!t.used))return warn('All eight tunes have been played. Reset music history to play again.');
     r.quiz=startQuiz(game,roster,tracks,a==='music');
     if(!r.quiz)return warn('No fresh rounds for these age groups. Close the room to review question history.');
    }

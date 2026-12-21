@@ -197,18 +197,22 @@ assert.match(element.innerHTML,/3 players · 2 teams/);
 assert.match(element.innerHTML,/Team 3/);
 console.log('Phone lobby preview and start controls passed');
 
-const tracks=Array.from({length:6},(_,i)=>({title:'Track '+i,used:i===2}));
+assert(!element.innerHTML.includes('type="file"'));
+const tracks=run('playlist()');
+assert.equal(tracks.length,8);
+assert.deepEqual(Array.from(tracks,t=>t.title),require('./public/music'));
+tracks[2].used=true;
 for(const musicOnly of [false,true]){
  const match=newMatch(roster);
  const quiz=startQuiz(match,seats,tracks,musicOnly);
- assert.equal(quiz.order.length,musicOnly?5:22);
+ assert.equal(quiz.order.length,musicOnly?7:22);
  const heard=new Set();
  while(quiz.phase==='open'){
   const host=quizView(quiz,-1),phone=quizView(quiz,0);
   assert.equal(phone.played,undefined);
   if(host.music){
    const title=host.played.at(-1);
-   assert(!heard.has(title)&&title!=='Track 2');
+   assert(!heard.has(title)&&title!==tracks[2].title);
    heard.add(title);
    assert.equal(host.played.length,heard.size);
    for(const p of quiz.participants){
@@ -223,7 +227,7 @@ for(const musicOnly of [false,true]){
   }else playQuiz(match,quiz,-1,'reveal');
   playQuiz(match,quiz,-1,'next');
  }
- assert.equal(heard.size,musicOnly?5:2);
+ assert.equal(heard.size,musicOnly?7:2);
  assert.equal(match.used.length,musicOnly?0:60);
 }
 console.log('Shared clips, no repeats, age choices, scoring and mixed rounds passed');

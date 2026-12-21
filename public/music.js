@@ -1,5 +1,5 @@
 // Traditional melodies. Each pair is a MIDI pitch and a duration in half beats.
-// The host plays a bell melody over a soft arpeggio, or a local recording.
+// The host plays a bell melody over a soft arpeggio.
 const carols={
  'Jingle Bells':[116,'64 2 64 2 64 4 64 2 64 2 64 4 64 2 67 2 60 3 62 1 64 8 65 2 65 2 65 3 65 1 65 2 64 2 64 2 64 1 64 1 64 2 62 2 62 2 64 2 62 4 67 4','CCCCFFGG'],
  'Deck the Halls':[112,'67 3 65 1 64 2 62 2 60 2 62 2 64 2 60 2 62 1 64 1 65 1 62 1 64 3 62 1 60 2 59 2 60 4','CCGC'],
@@ -10,8 +10,10 @@ const carols={
  'The First Noel':[86,'64 1 62 1 60 3 62 1 64 2 65 3 67 1 69 2 71 3 72 1 74 2 72 4 71 2 69 3 71 1 72 2 74 2 72 2 71 2 69 2 67 4','CFGCFGC',6,2],
  'Good King Wenceslas':[112,'67 2 67 2 67 2 69 2 67 2 67 2 62 4 64 2 62 2 64 2 66 2 67 4 67 4 67 2 67 2 67 2 69 2 67 2 67 2 62 4 64 2 62 2 64 2 66 2 67 8','GGDGGGDG']
 };
+const songTitles=Object.keys(carols);
+if(typeof module!=='undefined')module.exports=songTitles;
 const musicKey='christmas-songs-v1';
-let recordings=new Map(),loadingSongs=false,includeMusic=true,playing,output;
+let includeMusic=true,playing,output;
 function songHistory(){
  try{return new Set(JSON.parse(localStorage.getItem(musicKey)||'[]'))}catch{return new Set()}
 }
@@ -22,43 +24,15 @@ function rememberSongs(titles){
 }
 function playlist(){
  const heard=songHistory();
- return (recordings.size?[...recordings.keys()]:Object.keys(carols))
+ return songTitles
   .map(title=>({title,used:heard.has(title.toLowerCase())}));
 }
 function musicSettings(){
  const list=playlist(),left=list.filter(t=>!t.used).length;
- return `<div class="musicSettings"><b>🎵 ${recordings.size?'Your recordings':'Christmas instrumentals'} · ${left} of ${list.length} left</b>
- <p>${loadingSongs?'Preparing clips…':'Audio plays on this host. Choose 4–20 audio files to use your own songs. File names become answer choices. Only titles are sent to the server.'}</p>
- <input id="songs" aria-label="Choose music files" type="file" multiple accept="audio/*" ${loadingSongs?'disabled':''}>
- ${recordings.size?btn('carols','Use Christmas tunes'):''}
+ return `<div class="musicSettings"><b>🎵 Christmas instrumentals · ${left} of ${list.length} left</b>
+ <p>Listen on the host speakers and choose the song on your phone.</p>
  ${left<list.length?btn('resetSongs','Reset music history'):''}
  <label><input type="checkbox" id="includeMusic" ${includeMusic?'checked':''}> Include up to two clips in Everyone answers</label></div>`;
-}
-async function loadSongs(files){
- if(loadingSongs)return;
- loadingSongs=true;
- try{
-  if(files.length<4||files.length>20)throw Error('Select 4–20 audio files together.');
-  const clips=new Map();
-  audio??=new AudioContext();
-  for(const file of files){
-   const title=file.name.replace(/\.[^.]+$/,'').trim();
-   if(!title||title.length>80||/[<>\x00-\x1f]/.test(title)||[...clips.keys()].some(t=>t.toLowerCase()===title.toLowerCase()))
-    throw Error('Use distinct song titles up to 80 characters without angle brackets.');
-   if(file.size>20*1024*1024)throw Error('Choose files under 20 MB each.');
-   let song;
-   try{song=await audio.decodeAudioData(await file.arrayBuffer())}
-   catch{throw Error('Cannot read '+file.name+'. Try an MP3 or WAV file.')}
-   if(song.duration<3)throw Error('Use recordings at least three seconds long.');
-   const length=Math.min(song.length,20*song.sampleRate);
-   const clip=audio.createBuffer(Math.min(2,song.numberOfChannels),length,song.sampleRate);
-   for(let i=0;i<clip.numberOfChannels;i++)clip.copyToChannel(song.getChannelData(i).subarray(0,length),i);
-   clips.set(title,clip);
-  }
-  recordings=clips;
-  notice('');
- }catch(e){notice(e.message)}
- finally{loadingSongs=false;if(room?.lobby)lobby()}
 }
 function bells([tempo,sequence,chords,bar=8,pickup=0],bus){
  const step=30/tempo,notes=sequence.split(' ').map(Number);
@@ -99,16 +73,11 @@ function playClip(quiz,replay=false){
  if(!replay&&playing===title)return;
  stopMusic();
  if(!audio||audio.state!=='running'||muted)return;
- const clip=recordings.get(title);
- if(!clip&&!Object.hasOwn(carols,title))return;
+ if(!Object.hasOwn(carols,title))return;
  playing=title;
  output=audio.createGain();
  output.connect(audio.destination);
- if(clip){
-  const source=audio.createBufferSource();
-  source.buffer=clip;source.loop=true;
-  source.connect(output);source.start(0,0,20);
- }else bells(carols[title],output);
+ bells(carols[title],output);
  const remaining=(quiz.players[0].deadline-Date.now()-clockOffset)/1000;
  output.gain.setValueAtTime(.7,audio.currentTime+Math.max(0,remaining-.3));
  output.gain.linearRampToValueAtTime(0,audio.currentTime+Math.max(0,remaining));
