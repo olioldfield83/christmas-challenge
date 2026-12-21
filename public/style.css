@@ -113,3 +113,13 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
 .profile button[aria-pressed=true]{border-color:var(--gold);background:#33547a;box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
 .profile .actions{margin-top:14px}
 .profile .primary{padding:12px 18px}
+
+.quizInvite{margin-top:14px;border-top:1px solid #ffffff40;padding-top:12px;font-size:.9rem}
+.quizInvite button{margin:10px 0}
+.quizInvite button:disabled{opacity:.65}
+.statusGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin:15px auto}
+.playerStatus,.standing{padding:12px;background:#ffffff0e;border:1px solid #ffffff30;border-radius:12px;overflow-wrap:anywhere}
+.playerStatus div,.key strong,.progress,.standing b{color:var(--gold)}
+.standing{display:flex;justify-content:space-between;gap:8px;margin:8px 0;text-align:left}
+.standing b{flex-shrink:0}
+.key p{margin:12px 0;line-height:1.35}

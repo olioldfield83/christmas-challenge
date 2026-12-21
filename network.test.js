@@ -14,6 +14,53 @@ async function until(check){
  for(let i=0;i<200;i++){if(check())return;await delay(10)}
  throw Error('State transition timed out: '+check);
 }
+async function together(host,phones){
+ host.sendMove('together');
+ await until(()=>[host,...phones].every(p=>p.state.quiz?.round===1));
+ const categories=[];
+ const bank=require('./public/questions');
+ for(let n=1;n<=12;n++){
+  const rev=host.state.rev;
+  const quiz=host.state.quiz;
+  categories.push(quiz.category);
+  assert(quiz.players.every(p=>!('title' in p)&&!('correct' in p)));
+  const actions=phones.map((p,i)=>{
+   const rows=p.state.quiz.players;
+   assert(rows.every((row,k)=>i===k||!('options' in row||'answer' in row||'title' in row)));
+   const me=rows[i],age=p.state.game.teams.flatMap(t=>t.members)[i].age;
+   const q=bank[quiz.category].find(q=>q.title===me.title&&q.picture===me.picture&&q.age===age);
+   assert(q);return 'submit:'+me.options.indexOf(q.answers[i===5?1:0]);
+  });
+  phones[0].sendMove(actions[0],rev);
+  await until(()=>host.state.quiz.players[0].locked);
+  if(n===1)phones[0].sendMove('submit:0',rev);
+  if(n===1)phones[1].sendMove('reveal',rev);
+  if(n===1)host.sendMove('next',rev);
+  if(n===1){
+   const ticket=phones[0].ticket;
+   phones[0].disconnect();phones[0]=await client();phones[0].emit('resume',ticket);
+   await until(()=>phones[0].state?.quiz?.players[0].locked);
+   assert.equal(phones[0].state.quiz.players[0].answer,Number(actions[0].at(-1)));
+  }
+  assert.equal(host.state.rev,rev);
+  assert.equal(host.state.quiz.phase,'open');
+  assert(!('chosen' in host.state.quiz.players[0]));
+  if(n===2)host.sendMove('reveal',rev);
+  else phones.slice(1).forEach((p,i)=>p.sendMove(actions[i+1],rev));
+  await until(()=>[host,...phones].every(p=>p.state.quiz.phase==='results'));
+  const rows=host.state.quiz.players;
+  assert.equal(rows[0].points,n);
+  assert.equal(rows[1].points,n-(n>=2?1:0));
+  assert.equal(rows[5].points,0);
+  assert(rows.every(p=>p.correct));
+  host.sendMove('next');
+  await until(()=>[host,...phones].every(p=>n===12?p.state.quiz.phase==='finished':p.state.quiz.round===n+1));
+  if(n===1)phones[0].sendMove(actions[0],rev);
+ }
+ for(let c=0;c<6;c++)assert.equal(categories.filter(v=>v===c).length,2);
+ host.sendMove('lobby');await until(()=>[host,...phones].every(p=>p.state.lobby&&!p.state.quiz));
+ console.log('Simultaneous answers, privacy, reconnect, early reveal, scoring and 12 rounds passed');
+}
 async function test(){
  await once(proc.stdout,'data');
  const host=await client();
@@ -38,20 +85,22 @@ async function test(){
  assert.deepEqual(ages(),[0,2,0,1,2,0]);
  const other=await client();
  const seats=once(other,'seats');other.emit('claim',{code,seat:0});assert((await seats)[0].taken[0]);
+ await together(host,phones);
+ const base=host.state.rev;
  host.sendMove('begin');await until(()=>phones.every(p=>!p.state.lobby));
- phones[0].sendMove('age:2');phones[1].sendMove('roll');await delay(100);assert.equal(host.state.rev,1);
- phones[0].sendMove('roll');await until(()=>host.state.rev===2);
+ phones[0].sendMove('age:2');phones[1].sendMove('roll');await delay(100);assert.equal(host.state.rev,base+1);
+ phones[0].sendMove('roll');await until(()=>host.state.rev===base+2);
  host.sendMove(engine(host.state.game).allowed()[0]);
- await until(()=>phones[0].state.rev===3);
+ await until(()=>phones[0].state.rev===base+3);
  const before=phones[0].state.game.q;
  assert.equal(before.age,0);assert.equal(before.options.length,3);assert.deepEqual(before.answers,[]);
  phones[0].disconnect();await until(()=>host.state.status[0]==='away');
  const back=await client();back.emit('resume',phones[0].ticket);await until(()=>back.state);
  assert.deepEqual(back.state.game.q,before);
  assert.deepEqual(back.state.game.teams[0].members[0],{name:'Family 0',token:tokens[10],age:0});
- back.sendMove('answer:0',3);back.sendMove('answer:1',3);
- await until(()=>host.state.rev===4);assert.equal(host.state.game.q.selection,before.options[0]);
- back.sendMove('next',4);await delay(100);assert.equal(host.state.rev,4);
+ back.sendMove('answer:0',base+3);back.sendMove('answer:1',base+3);
+ await until(()=>host.state.rev===base+4);assert.equal(host.state.game.q.selection,before.options[0]);
+ back.sendMove('next',base+4);await delay(100);assert.equal(host.state.rev,base+4);
  host.sendMove('next');await until(()=>host.state.active===2);
  host.sendMove('release:0');await until(()=>host.state.status[0]==='open');
  host.sendMove('lock');await until(()=>host.state.locked);
@@ -59,7 +108,7 @@ async function test(){
  const closed=once(phones[2],'ended');host.sendMove('end');await closed;
  console.log('Six clients, seat ownership, reconnection, duplicate input, host controls and room lock passed');
 }
-const timer=setTimeout(()=>{proc.kill();process.exit(1)},20000);
+const timer=setTimeout(()=>{proc.kill();process.exit(1)},45000);
 test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
  clearTimeout(timer);clients.forEach(s=>s.disconnect());proc.kill();
 });

@@ -2,13 +2,21 @@
 
 ## Run on a Mac
 
-1. Unzip the project. Open Terminal in the Christmas-Mobile-2.3 folder (the one containing package.json). Use Node.js 22 or 24 with npm.
+1. Open Terminal in the project folder (the one containing package.json). Use Node.js 22 or 24 with npm.
 2. Run `npm ci` once with internet access. Run `npm run dev` each time you play.
 3. On the Mac open http://localhost:3001 and select **Host with phones**. Connect the Mac to the TV if you like. Keep the Mac awake and leave Terminal running. Opening the HTML file directly will not start the multiplayer server.
-4. Set names and ages, choose a game length and choose **Open phone lobby**. Leave some seats without phones if needed.
+4. Set names and ages, choose a board game length and choose **Open phone lobby**. Leave some seats without phones if needed.
 5. Connect phones to the same home Wi-Fi. Scan the QR code with the phone camera, open the link and pick your seat, enter a nickname, choose a character and select Junior (7–9), Challenger (10–13) or Adult. You can change this in the lobby before the host starts. Players without phones use the host’s choice. A question already drawn before a late join stays on screen until answered. Alternatively type the network URL shown under the QR code on the phone, choose **Join a room** and enter the four digits. Never type localhost on a phone.
-6. Choose **Lock joining** when ready, then **Start match**. Players roll, choose a category and answer on their turn. The TV host advances after every result and can operate any turn. Choose **Manage** on the TV to unlock joining or release a seat. A player may join mid-match.
+6. Choose **Everyone answers** for the simultaneous quiz below. For the original game, choose **Start board game**. Players roll, choose a category and answer on their turn. The TV host advances after every result and can operate any turn. Choose **Manage** on the TV to unlock joining or release a seat. A player may join mid-match.
 7. Use **Play again** to reuse the room after a win. Close the room when done and stop the server with Ctrl+C.
+
+## Everyone answers
+
+Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The quiz has 12 rounds, two per category, independent of the board game bauble target.
+
+Everyone answers at once. Each age group receives its own question in the same category. Options are shuffled per phone. A tap locks in the first answer. The TV shows progress until all answers are in. The host can choose **Reveal early** to count outstanding answers as skips. Refresh the same tab to reconnect with a locked answer intact.
+
+Correct answers score one point, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After round 12, choose **Final scores** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
 
 ### Connection help
 

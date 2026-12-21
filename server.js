@@ -2,6 +2,7 @@ const http=require('node:http'),fs=require('node:fs'),os=require('node:os');
 const {randomBytes,randomInt}=require('node:crypto');
 const {Server}=require('socket.io'),QR=require('qrcode');
 const {newMatch,engine,tokens}=require('./public/engine');
+const {startQuiz,playQuiz,quizView}=require('./simultaneous');
 const bank=require('./public/questions');
 const port=Number(process.env.PORT||3001);
 let interfaces={};try{interfaces=os.networkInterfaces()}catch{}
@@ -42,7 +43,7 @@ function update(r,action=''){
  const status=r.seats.map(s=>!s?'open':s.socket?'online':'away');
  for(const [seat,m] of [r.host,...r.seats].entries()){
   if(!m?.socket)continue;
-  m.socket.emit('state',{game,seat:seat-1,code:r.code,active,status,action,
+  m.socket.emit('state',{game,quiz:quizView(r.quiz,seat-1),seat:seat-1,code:r.code,active,status,action,
    rev:r.rev,lobby:r.lobby,hostOnline:!!r.host.socket,locked:r.locked});
  }
 }
@@ -63,6 +64,7 @@ function end(r){
 }
 function preview(socket,code,message=""){
  const r=rooms.get(code);
+ if(r?.quiz)return socket.emit('notice','This quiz has started. Join the next game.');
  if(!r||r.locked)return socket.emit('notice','Check the code or ask the host to unlock the room.');
  socket.emit('seats',{code,message,mode:r.game.teams.length,players:r.game.teams.flatMap(t=>t.members.map(p=>({name:p.name,token:p.token}))),taken:r.seats.map(Boolean)});
 }
@@ -101,7 +103,7 @@ io.on('connection',socket=>{
   const {code,seat,age,name,token}=msg||{};
   if(socket.data.r||!Number.isInteger(seat)||seat<0||seat>5)return;
   const r=rooms.get(code);
-  if(!r||r.locked||r.seats[seat])return preview(socket,code,'That place was just taken. Choose another place.');
+  if(!r||r.quiz||r.locked||r.seats[seat])return preview(socket,code,'That place was just taken. Choose another place.');
   if(![0,1,2].includes(age))return warn('Choose an age group to join.');
   if(typeof name!=='string'||!name.trim()||name.length>18||!tokens.includes(token))
    return warn('Enter a name and choose a character.');
@@ -131,11 +133,26 @@ io.on('connection',socket=>{
    return update(r);
   }
   if(host&&a==='end')return end(r);
+  if(r.quiz){
+   if(msg.rev!==r.rev)return update(r);
+   if(host&&a==='lobby'&&r.quiz.phase==='finished'){
+    r.quiz=null;r.lobby=true;r.rev++;r.last=Date.now();return update(r);
+   }
+   const result=playQuiz(r.game,r.quiz,seat,a);
+   if(!result)return;
+   if(result==='advance')r.rev++;
+   r.last=Date.now();return update(r,'quiz');
+  }
   if(!host&&a==='leave'){drop(r,seat);return update(r)}
   if(host&&/^release:[0-5]$/.test(a)){drop(r,+a.at(-1));return update(r)}
   if(host&&a==='lock'){r.locked=!r.locked;return update(r)}
   if(msg.rev!==r.rev)return update(r);
-  if(host&&r.lobby&&a==='begin')r.lobby=false;
+  if(host&&r.lobby&&a==='together'){
+   r.quiz=startQuiz(r.game,r.seats);
+   if(!r.quiz)return warn('Connect at least two phones to play together.');
+   r.lobby=false;
+  }
+  else if(host&&r.lobby&&a==='begin')r.lobby=false;
   else if(host&&a==='again'&&r.game.phase==='win'){
    r.game=newMatch({players:r.game.teams.flatMap(t=>t.members),mode:r.game.teams.length,target:r.game.target});
   }else{

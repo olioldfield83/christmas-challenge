@@ -75,4 +75,4 @@ function next(){
  }
  return {move,destinations,allowed,player};
 }
-if(typeof module!=='undefined')module.exports={newMatch,engine,tokens};
+if(typeof module!=='undefined')module.exports={newMatch,engine,tokens,pick,shuffle};

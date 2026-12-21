@@ -30,7 +30,15 @@ function connect(){
  socket.on('links',data=>{notice('');links=data;linkIndex=0;if(room&&(panel||room.lobby))drawRoom()});
  socket.on('state',state=>{
   const changed=room&&room.rev!==state.rev;
-  room=state;g=state.game;drawRoom();
+  // Another phone locking in must not replace buttons under a player's finger.
+  const keepButtons=!changed&&state.seat>=0&&state.quiz?.phase==='open'&&
+   room?.quiz?.phase==='open'&&room.hostOnline===state.hostOnline&&
+   state.quiz.players.some(p=>p.seat===state.seat&&!p.locked);
+  room=state;g=state.game;
+  if(keepButtons){notice('');return}
+  if(state.quiz)panel=false;
+  if(!state.lobby)notice('');
+  drawRoom();
   if(changed&&state.seat===-1)effects(state.action);
  });
  socket.on('ended',message=>{
@@ -90,8 +98,9 @@ function lobby(){
  <input id="wifi" aria-label="Wi-Fi IPv4 address" placeholder="192.168.1.25" maxlength="15">
  ${btn('wifi','Update QR code')}</details>`:''}</div>
  <div><div class="places">${players.map((p,i)=>`<div><span>${name(p)}<br><span class="groupLabel">${levels[p.age]}</span></span>${room.status[i]==='open'?'<small>Open</small>':btn('release:'+i,room.status[i]==='away'?'Away · Release':'✓ In · Release')}</div>`).join('')}</div>
- <p>Use the same Wi-Fi at home. The host can play for anyone without a phone.</p></div></div>
- <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}${room.lobby?btn('begin','Start match →','primary'):btn('backgame','Back to game','primary')}</div></section>`;
+ <p>Use the same Wi-Fi at home. The board game also works with shared devices.</p></div></div>
+ ${room.lobby?`<div class="quizInvite"><strong>Everyone answers</strong> · 12 rounds · 1 phone per player<br>One point per correct answer. Team scores are averaged per player.<br><button class="primary" data-act="together" ${room.status.filter(x=>x==='online').length<2?'disabled':''}>Everyone answers · ${room.status.filter(x=>x==='online').length} connected</button><div>Only connected players take part. Minimum 2.</div></div>`:''}
+ <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}${room.lobby?btn('begin','Start board game →'):btn('backgame','Back to game','primary')}</div></section>`;
 }
 function controller(){
  const me=g.teams.flatMap(t=>t.members)[room.seat],mine=room.active===room.seat;
@@ -113,10 +122,69 @@ function controller(){
  }
  main.innerHTML=`<section class="card remote">${title}<div class="control">${body}</div>${btn('leave','Leave room')}</section>`;
 }
+function standings(quiz){
+ const teams=g.teams.flatMap((side,i)=>{
+  const members=quiz.players.filter(p=>p.side===i);
+  if(!members.length)return [];
+  const total=members.reduce((sum,p)=>sum+p.points,0);
+  const people=g.teams.flatMap(t=>t.members);
+  const prefix=g.teams.length===6?'':'Team '+(i+1)+' · ';
+  const title=prefix+members.map(p=>name(people[p.seat])).join(' & ');
+  return [{title,score:total/members.length}];
+ }).sort((a,b)=>b.score-a.score);
+ return teams.map(({title,score})=>
+  `<div class="standing"><span>${score===teams[0].score?'🏆 ':''}${title}</span><b>${Number(score.toFixed(2))} / ${quiz.total}</b></div>`
+ ).join('');
+}
+
+function drawQuiz(host){
+ const quiz=room.quiz,people=g.teams.flatMap(t=>t.members);
+ const mine=quiz.players.find(p=>p.seat===room.seat);
+ const total=quiz.players.length,locked=quiz.players.filter(p=>p.locked).length;
+ const heading=`<small>Everyone answers · Round ${quiz.round} of ${quiz.total}</small>
+ <h3>${icons[quiz.category]} ${cats[quiz.category]}</h3>`;
+ const progress=`<p class="progress">${locked} of ${total} locked in</p>`;
+ let body;
+ if(quiz.phase==='finished'){
+  body=`<small>Everyone answers</small><h2>Final scores</h2>${standings(quiz)}
+  <p>${g.teams.length===6?'One point per correct answer.':'Teams are ranked by average points per player.'} Tied leaders share the win.</p>
+  ${host?btn('lobby','Return to lobby','primary'):'<p>Waiting for the host…</p>'}`;
+ }else if(host){
+  const open=quiz.phase==='open';
+  const cards=quiz.players.map(p=>{
+   const person=people[p.seat];
+   const status=p.locked?'✓ Locked in':room.status[p.seat]==='online'?'Thinking…':'Reconnecting…';
+   const result=!p.locked?'Skipped':p.chosen===p.correct?'✓ Correct':'Incorrect';
+   return `<div class="playerStatus"><b>${name(person)}</b><div>${g.teams.length===6?'':'Team '+(p.side+1)+' · '}${open?status:result} · ${p.points} pts</div></div>`;
+  }).join('');
+  const key=[...new Map(quiz.players.map(p=>[people[p.seat].age,p])).entries()]
+   .map(([age,p])=>`<p><b>${levels[age]}</b> · ${p.picture||''} ${p.title}<br><strong>${p.correct}</strong></p>`).join('');
+  body=heading+(open?progress:'')+`<div class="statusGrid">${cards}</div>`+
+   (open?`<p>Answer on your phones. Results appear when everyone locks in.</p>${btn('reveal','Reveal early')}`:
+   `<div class="key">${key}</div>${btn('next',quiz.round===quiz.total?'Final scores →':'Next round →','primary')}`);
+ }else{
+  const prompt=`${mine.picture?'<div class="picture">'+mine.picture+'</div>':''}<h3>${mine.title}</h3>`;
+  const answers=mine.options.map((v,i)=>btn('submit:'+i,v)).join('');
+  const result=!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +1':'Incorrect';
+  body=heading+`<p>${name(people[mine.seat])} · ${mine.points} pts</p>`+prompt;
+  if(quiz.phase==='results'){
+   body+=`<div class="result">${result}</div><p>Your answer · ${mine.chosen??'Skipped'}<br>Correct answer · ${mine.correct}</p>`;
+  }else if(mine.locked){
+   body+=`<div class="result">✓ Answer locked</div><p>${mine.options[mine.answer]}</p>${progress}`;
+  }else body+=`<p>Tap once to lock in your answer.</p><div class="grid">${answers}</div>`;
+  if(!room.hostOnline)body+='<p>Host reconnecting…</p>';
+ }
+ main.innerHTML=`<section class="card ${host?'quizHost':'remote'}">${body}</section>`;
+}
+
 function drawRoom(){
  const host=room.seat===-1;
  headerButton.textContent='Room '+room.code;
  banner.innerHTML=host&&!room.lobby&&!panel?btn('manage','Room '+room.code+' · '+room.status.filter(x=>x==='online').length+'/6 phones · Manage'):'';
+ if(room.quiz){
+  banner.innerHTML=host?btn('end','Close room'):'';
+  return drawQuiz(host);
+ }
  if(!host)return controller();
  if(room.lobby||panel)return lobby();
  ({board,quiz,win})[g.phase]();
@@ -135,7 +203,8 @@ function networkClick(action){
   }
   if(action==='address'){linkIndex=(linkIndex+1)%links.length;lobby();return true}
   if(action==='backgame'){panel=false;drawRoom();return true}
-  if(action==='begin')panel=false;
+  if(action==='reveal'&&!confirm('Reveal now? Unanswered questions will score zero.'))return true;
+  if(action==='begin'||action==='together')panel=false;
   if(['end','leave'].includes(action)&&!confirm(action==='end'?'Close the room for everyone?':'Leave this room?'))return true;
   if(action.startsWith('release:')&&!confirm('Free this player’s place for another phone?'))return true;
   socket.emit('command',{action,rev:room.rev});return true;
