@@ -24,7 +24,7 @@ function home(){
  main.innerHTML=`<section class="hero"><div class="kicker">✦ The Great ✦</div><h1>Christmas<br><em>Challenge</em></h1><div class="row">${g&&g.phase!=='win'?btn('resume','Resume game','primary')+btn('setup','New game'):btn('setup','Single screen')}</div><div class="actions">${btn('host','Host with phones','primary')}${btn('join','Join a room')}</div></section>`;
 }
 function rules(){
- modal.innerHTML=`<h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. There’s no speed bonus. The highest average per team wins after 12 rounds.</p><h3>Board game</h3><p>For phone play, choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
+ modal.innerHTML=`<h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point. There’s no speed bonus. The highest average per team wins after ${cats.length*2} rounds.</p><h3>Board game</h3><p>For phone play, choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
  <p>Roll the die and choose a glowing stop in either direction. If you land on a colour you own, choose any missing colour. A six gives free choice too.</p>
  <p>Get the answer right to earn that bauble. Each side can swap one regular question per game. Take turns whether you get it right or wrong.</p>
  <p>Collect your target number of different colours to go straight to the tree. Get three right out of five to win. Miss out and you can try the final again on your next turn.</p>${btn('close','Got it','primary')}`;
@@ -36,7 +36,7 @@ function setup(){
 }
 function form(){
  const options=(a,k)=>a.map(([v,t])=>btn(k+':'+v,t,draft[k]===v?'chosen':'')).join('');
- main.innerHTML=`<section class="card"><div class="kicker">Mobile edition · 2.4</div><h3>Who’s playing?</h3>
+ main.innerHTML=`<section class="card"><div class="kicker">Mobile edition · 2.5</div><h3>Who’s playing?</h3>
  <div class="row">${options([[6,'Individuals'],[3,'Three pairs'],[2,'Two teams']],'mode')}</div>
  <p>Tap a character to change it. Open the phone lobby to let everyone answer at once.</p>
  ${draft.players.map((p,i)=>`<div class="line"><label for="p${i}">${draft.mode===6?'Solo':'Team '+(1+Math.floor(i*draft.mode/6))}</label>
@@ -61,8 +61,8 @@ function board(){
  const t=team(),choices=destinations(),ready=t.won.length>=g.target;
  main.innerHTML=`<section class="board">${score()}<div class="track">
  ${cats.map((c,i)=>{
- const a=i*Math.PI/3,live=choices.includes(i);
- return `<button class="stop ${live?'live':''}" data-act="go:${i}" ${live?'':'disabled'} style="left:${50+46*Math.sin(a)}%;top:${50-40*Math.cos(a)}%;--t:${colours[i]}"><b>${icons[i]}</b>${c}${t.won.includes(i)?' ✓':''}<span>${t.pos===i?'Here '+player().token:''}</span></button>`
+ const live=choices.includes(i);
+ return `<button class="stop ${live?'live':''}" data-act="go:${i}" ${live?'':'disabled'} style="--t:${colours[i]}"><b>${icons[i]}</b>${c}${t.won.includes(i)?' ✓':''}<span>${t.pos===i?'Here '+player().token:''}</span></button>`
  }).join('')}
  <div class="hub"><small>${g.teams.length===6?'Your turn':'Team '+(g.turn+1)}</small><h3>${name(player())}</h3>
  ${ready?btn('final','🎄 Grand final','primary'):g.roll?`<span class="die">${'⚀⚁⚂⚃⚄⚅'[g.roll-1]}</span><p>Rolled ${g.roll} · Choose a glowing stop</p>`:btn('roll','⚄ &nbsp; Roll the die','primary')}

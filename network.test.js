@@ -19,8 +19,11 @@ async function together(host,phones){
  await until(()=>[host,...phones].every(p=>p.state.quiz?.round===1));
  const categories=[];
  const bank=require('./public/questions');
- for(let n=1;n<=12;n++){
+ for(let n=1;n<=20;n++){
+  // Space out the synthetic turns to respect the server's input rate limit.
+  if(n%5===0)await delay(400);
   const rev=host.state.rev;
+  assert.equal(host.state.quiz.total,20);
   const quiz=host.state.quiz;
   categories.push(quiz.category);
   assert(quiz.players.every(p=>!('title' in p)&&!('correct' in p)));
@@ -54,12 +57,12 @@ async function together(host,phones){
   assert.equal(rows[5].points,0);
   assert(rows.every(p=>p.correct));
   host.sendMove('next');
-  await until(()=>[host,...phones].every(p=>n===12?p.state.quiz.phase==='finished':p.state.quiz.round===n+1));
+  await until(()=>[host,...phones].every(p=>n===20?p.state.quiz.phase==='finished':p.state.quiz.round===n+1));
   if(n===1)phones[0].sendMove(actions[0],rev);
  }
- for(let c=0;c<6;c++)assert.equal(categories.filter(v=>v===c).length,2);
+ for(let c=0;c<10;c++)assert.equal(categories.filter(v=>v===c).length,2);
  host.sendMove('lobby');await until(()=>[host,...phones].every(p=>p.state.lobby&&!p.state.quiz));
- console.log('Simultaneous answers, privacy, reconnect, early reveal, scoring and 12 rounds passed');
+ console.log('Simultaneous answers, privacy, reconnect, early reveal, scoring and 20 rounds passed');
 }
 async function test(){
  await once(proc.stdout,'data');
