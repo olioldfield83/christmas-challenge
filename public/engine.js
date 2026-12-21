@@ -5,7 +5,7 @@ const roundNames={movies:'🎬 Movie Emoji Quiz',world:'🗺️ Where in the Wor
 const defaultSettings=()=>({seconds:20,rounds:20,categories:cats.map((_,i)=>i),extras:[],
  finale:true,awards:true,sounds:true});
 function validSettings(s){
- return !!s&&[10,15,20,30,45].includes(s.seconds)&&[5,10,15,20,30].includes(s.rounds)&&
+ return !!s&&[10,15,20,30,45].includes(s.seconds)&&[5,10,15,20,30,45].includes(s.rounds)&&
   Array.isArray(s.categories)&&s.categories.length>0&&new Set(s.categories).size===s.categories.length&&
   s.categories.every(i=>Number.isInteger(i)&&i>=0&&i<cats.length)&&
   Array.isArray(s.extras)&&new Set(s.extras).size===s.extras.length&&
