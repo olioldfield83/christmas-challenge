@@ -1,0 +1,53 @@
+# The Great Christmas Challenge · Phone edition
+
+## Run on a Mac
+
+1. Unzip the project. Open Terminal in the Christmas-Mobile-2.3 folder (the one containing package.json). Use Node.js 22 or 24 with npm.
+2. Run `npm ci` once with internet access. Run `npm run dev` each time you play.
+3. On the Mac open http://localhost:3001 and select **Host with phones**. Connect the Mac to the TV if you like. Keep the Mac awake and leave Terminal running. Opening the HTML file directly will not start the multiplayer server.
+4. Set names and ages, choose a game length and choose **Open phone lobby**. Leave some seats without phones if needed.
+5. Connect phones to the same home Wi-Fi. Scan the QR code with the phone camera, open the link and pick your seat, enter a nickname, choose a character and select Junior (7–9), Challenger (10–13) or Adult. You can change this in the lobby before the host starts. Players without phones use the host’s choice. A question already drawn before a late join stays on screen until answered. Alternatively type the network URL shown under the QR code on the phone, choose **Join a room** and enter the four digits. Never type localhost on a phone.
+6. Choose **Lock joining** when ready, then **Start match**. Players roll, choose a category and answer on their turn. The TV host advances after every result and can operate any turn. Choose **Manage** on the TV to unlock joining or release a seat. A player may join mid-match.
+7. Use **Play again** to reuse the room after a win. Close the room when done and stop the server with Ctrl+C.
+
+### Connection help
+
+- If a phone cannot load the game, check both devices are on the same home network. Guest networks may block connections between devices. If macOS asks about Node receiving incoming connections, allow the game on your trusted network.
+- If no QR code appears, use **Set Wi-Fi address** and enter your Mac’s local IPv4 address. A Mac may have several addresses. Use **Change network address** in the lobby to choose the Wi-Fi address listed in Mac network settings. You can also open the game on your Mac via its Wi-Fi address before creating a room or specify `LAN_IP=192.168.1.25 npm run dev` with your own address.
+- A brief disconnection or a refresh in the same tab keeps your place. If the tab is closed, ask the host to release your seat and unlock joining, then scan again. Keep the host tab open. The room exists in server memory and expires after four idle hours or a server restart. Single-screen saves remain separate in browser storage.
+- Use nicknames. This is a family game for a trusted group. The short code lets others find open seats, so lock joining once everyone is in. The local server listens on the network while running. The question pack is available for single-screen play and is not secret.
+
+## Phone profiles and question bank
+
+Choose an open place on the team you want. Type up to 18 characters, choose one of the available character icons and select your age group. Tap Join game. Connected phones and places named by the host keep their characters. Choosing the character of an unclaimed default place swaps its icon with yours. If another player takes your choice first, select a free place and character again. The host can release a place to allow a new phone to take it.
+
+There are 288 questions across six categories, each with 15 Junior, 15 Challenger and 18 Adult questions. A pool cycles after every question for that age and category has been used.
+
+## Family setup
+
+Three pairs is the default. Players 2 and 4 are set to the younger and older child respectively. Change the names, tap a character to cycle it, and choose 3 baubles for a quick trial or 6 for a full game. Take turns using one screen. Cast or connect the laptop to the TV if desired. Each side has one swap. A failed final passes play to the next side. The final ends as soon as three answers are right or three are wrong.
+
+## Development and future hosting
+
+- public/engine.js runs the same game rules locally and on the server. public/game.js draws the host board. public/network.js handles the lobby, reconnection and phone UI. server.js coordinates rooms and generates QR codes locally.
+- public/questions.js holds the question pack. Each category has 15 junior questions, 15 challenger questions and then adult questions. The first answer is correct before shuffling. A ~ separates a picture clue from the prompt. Use trusted content only. Questions cycle after a pool is exhausted.
+- Run `npm test` for the nine game configurations and live Socket.IO checks on port 3187. Set TEST_PORT if necessary.
+- For Render use a **Web Service** with a single Node instance. Use the folder containing package.json as the root. Build with `npm ci && npm run build` and start with `npm start`. Visit the hosted HTTPS address to create the room. Use the same address on phones. A restart or new deployment clears active rooms. This project has not been deployed.
+
+## UK round references
+
+- https://www.glasgow2026.com/about/finnie
+- https://www.teamscotland.scot/finnie-unveiled-as-glasgow-2026-mascot/
+- https://www.scottishathletics.org.uk/year-to-go-mascot/
+- https://www.brits.co.uk/news/2026/jack-whitehall-is-heading-to-manchester
+- https://www.bankofengland.co.uk/news/2026/october/bank-of-england-announces-the-four-animals-that-will-feature-on-our-next-series-of-banknotes
+- https://www.royalmint.com/shop/limited-editions/winnie-the-pooh/kindness/
+- https://www.gov.uk/government/collections/uk-city-of-culture-2029
+
+- https://www.gov.uk/government/news/premier-league-and-literary-greats-back-national-year-of-reading
+- https://www.gov.uk/government/news/full-steam-ahead-for-great-british-railways-as-first-branded-train-unveiled
+- https://www.icc-cricket.com/media-releases/full-schedule-unveiled-for-icc-women-s-t20-world-cup-2026
+- https://www.icc-cricket.com/media-releases/england-sri-lanka-geared-up-for-opening-match-of-the-icc-women-s-t20-world-cup-2026
+- https://www.royalmint.com/aboutus/press-centre/first-coins-of-2026-revealed-by-the-royal-mint/
+- https://www.teamgb.com/athlete/matt-weston/373KNIEJTTHmrbQriVsZLV
+- https://www.rctcbc.gov.uk/EN/Newsroom/PressReleases/2026/December/CabinetbacksPontypriddsbidtobecomeUKTownofCulture.aspx

@@ -1,0 +1,178 @@
+// The server owns connected matches. Each tab retains its own seat on refresh.
+const roomKey='christmas-seat-2',queryCode=new URLSearchParams(location.search).get('room');
+let available=[],occupied=[],chosenSeat,identityName='',character,ageGroup;
+const characterNames=['Santa','Snowman','Reindeer','Penguin','Elf','Cookie','Polar bear','Present','Sleigh','Bell','Fox','Rabbit','Owl','Squirrel','Mouse','Cat'];
+let socket,room,ticket,links=[],linkIndex=0,panel=false,joinCode='',waiting=false;
+const headerButton=$('header>button');
+const banner=document.createElement('aside');
+$('header').after(banner);
+function remember(t){
+ ticket=t;
+ try{if(t)sessionStorage.setItem(roomKey,JSON.stringify(t));else sessionStorage.removeItem(roomKey)}catch{}
+}
+function notice(text){banner.textContent=text}
+function connect(){
+ if(socket)return true;
+ if(typeof io==='undefined'){notice('Open the game through the running Node server to connect phones.');return false}
+ socket=io({autoConnect:false});
+ socket.on('connect',()=>{
+  notice('');
+  if(ticket)socket.emit('resume',ticket);
+  else if(joinCode)socket.emit('list',joinCode);
+ });
+ socket.on('disconnect',()=>notice('Connection lost. Reconnecting… Keep this tab open.'));
+ socket.on('connect_error',()=>notice('Trying to reach the game server…'));
+ socket.on('notice',s=>{waiting=false;notice(s)});
+ socket.on('ticket',t=>{
+  remember(t);notice('');waiting=false;
+  if(t.seat===-1)socket.emit('qr',location.origin);
+ });
+ socket.on('links',data=>{notice('');links=data;linkIndex=0;if(room&&(panel||room.lobby))drawRoom()});
+ socket.on('state',state=>{
+  const changed=room&&room.rev!==state.rev;
+  room=state;g=state.game;drawRoom();
+  if(changed&&state.seat===-1)effects(state.action);
+ });
+ socket.on('ended',message=>{
+  const old=ticket;identityName='';ageGroup=undefined;remember(null);room=null;panel=false;waiting=false;links=[];
+  socket.disconnect();socket=null;joinCode='';
+  headerButton.textContent='✦ Christmas Challenge';banner.innerHTML='';
+  try{g=JSON.parse(localStorage.getItem(key))}catch{g=null}
+  history.replaceState(null,'',location.pathname);
+  if(old?.seat>=0)joinForm();else home();
+  notice(message);
+ });
+ socket.on('seats',({code,players,taken,mode,message})=>{
+  if(ticket||code!==joinCode)return;
+  available=players;occupied=taken;waiting=false;notice(message||'');
+  main.innerHTML=`<section class="card remote"><small>Room ${code}</small><h3>Choose your place</h3><p>Pick your seat, then enter your name and choose a character.</p><div class="grid">${players.map((p,i)=>`<button data-act="claim:${i}" ${taken[i]?'disabled':''}>${mode===6?'':'Team '+(1+Math.floor(i*mode/6))+' · '}${name(p)}${taken[i]?' · Taken':''}</button>`).join('')}</div><div class="actions">${btn('join','Back')}${btn('refresh','Refresh places')}</div></section>`;
+ });
+ socket.connect();return true;
+}
+function profile(){
+ const person=available[chosenSeat];
+ const reserved=available.filter((p,i)=>i!==chosenSeat&&(occupied[i]||p.name!=='Player '+(i+1))).map(p=>p.token);
+ character=person.token;
+ main.innerHTML=`<section class="card remote profile"><small>Room ${joinCode} · Place ${chosenSeat+1}</small>
+ <h3>Make your player</h3>
+ <label for="nickname">Your name</label>
+ <input id="nickname" maxlength="18" autocomplete="off" placeholder="Name or nickname" value="${esc(identityName||(person.name==='Player '+(chosenSeat+1)?'':person.name))}">
+ <p>Choose your character</p>
+ <div class="characters">${tokens.map((t,i)=>`<button aria-label="${characterNames[i]}" title="${characterNames[i]}" aria-pressed="${t===character}" data-act="avatar:${i}" ${reserved.includes(t)?'disabled':''}>${t}</button>`).join('')}</div>
+ <p>Choose your age group</p>
+ <div class="ages">${levels.map((level,i)=>`<button aria-pressed="${ageGroup===i}" data-act="group:${i}">${level}</button>`).join('')}</div>
+ <div class="actions">${btn('refresh','Back')}${btn('joinplayer','Join game →','primary')}</div></section>`;
+}
+function ageChoices(action,current){
+ return '<div class="grid">'+levels.map((label,i)=>
+  btn(action+':'+i,(i===current?'✓ ':'')+label,i===current?'chosen':'')).join('')+'</div>';
+}
+function joinForm(code=''){
+ joinCode='';waiting=false;identityName='';ageGroup=undefined;notice('');
+ main.innerHTML=`<section class="card remote"><small>Christmas Challenge</small><h3>Join the game</h3><p>Enter the four digits on the host screen.</p>
+ <input id="code" aria-label="Room code" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" value="${esc(code)}">
+ <div class="actions">${btn('home','Back')}${btn('find','Find room','primary')}</div></section>`;
+ $('#code').onkeydown=e=>{if(e.key==='Enter')networkClick('find')};
+}
+function findRoom(){
+ const code=$('#code').value.trim();
+ if(!/^\d{4}$/.test(code))return notice('Enter a four-digit room code.');
+ joinCode=code;notice('Finding your room…');
+ if(connect()&&socket.connected)socket.emit('list',code);
+}
+function lobby(){
+ const link=links[linkIndex],players=g.teams.flatMap(t=>t.members);
+ main.innerHTML=`<section class="card lobby"><small>Phone controllers</small><h3>Room <strong>${room.code}</strong></h3>
+ <div class="columns"><div>${link?`<img alt="Scan to join room ${room.code}" width="185" height="185" src="${link.image}"><p>Scan or open <b>${esc(new URL(link.url).origin)}</b> and choose Join a room.</p>
+ ${links.length>1?btn('address','Change network address'):''}`:'<p>Enter your Mac’s Wi-Fi address below to generate a QR code.</p>'}
+ ${['localhost','127.0.0.1','[::1]'].includes(location.hostname)?`<details ${link?'':'open'}><summary>Set Wi-Fi address</summary>
+ <p>On your Mac, go to System Settings → Wi-Fi → Details → TCP/IP. Enter the IPv4 address.</p>
+ <input id="wifi" aria-label="Wi-Fi IPv4 address" placeholder="192.168.1.25" maxlength="15">
+ ${btn('wifi','Update QR code')}</details>`:''}</div>
+ <div><div class="places">${players.map((p,i)=>`<div><span>${name(p)}<br><span class="groupLabel">${levels[p.age]}</span></span>${room.status[i]==='open'?'<small>Open</small>':btn('release:'+i,room.status[i]==='away'?'Away · Release':'✓ In · Release')}</div>`).join('')}</div>
+ <p>Use the same Wi-Fi at home. The host can play for anyone without a phone.</p></div></div>
+ <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}${room.lobby?btn('begin','Start match →','primary'):btn('backgame','Back to game','primary')}</div></section>`;
+}
+function controller(){
+ const me=g.teams.flatMap(t=>t.members)[room.seat],mine=room.active===room.seat;
+ const own=g.teams[Math.floor(room.seat/g.teams[0].members.length)];
+ const title=`<small>Room ${room.code}</small><h3>${name(me)}</h3><div class="groupLabel">${levels[me.age]}</div><div>${dots(own)}</div>`;
+ let body;
+ if(!room.hostOnline)body='<p>Waiting for the host to reconnect…</p>';
+ else if(room.lobby)body=`<h3>✓ You’re in!</h3><p>You can change your age group until the host starts the match.</p>${ageChoices('age',me.age)}`;
+ else if(g.phase==='win')body=`<h3>🏆 ${team().members.map(name).join(' & ')}</h3><p>Christmas champions!</p>`;
+ else if(g.phase==='quiz'&&g.q.selection!==null)body=`<h3>${g.q.selection===g.q.answers[0]?'Correct!':'The answer was'}</h3><p>${g.q.answers[0]}</p><p>Waiting for the host to continue…</p>`;
+ else if(!mine)body=`<p>It’s ${name(player())}’s turn.</p><p>Watch the TV. Your controls will appear here automatically.</p>`;
+ else if(g.phase==='board'){
+  body=own.won.length>=g.target?btn('final','🎄 Grand final','primary'):g.roll?
+   `<h3>You rolled ${g.roll}</h3><p>Choose a stop</p><div class="grid">${destinations().map(i=>btn('go:'+i,icons[i]+' '+cats[i])).join('')}</div>`:
+   '<h3>Your turn!</h3>'+btn('roll','⚄ Roll the die','primary');
+ }else{
+  const q=g.q;
+  body=`<p>${g.final?'Grand final · ':''}${cats[q.c]}</p>${q.picture?'<div class="picture">'+q.picture+'</div>':''}<h3>${q.title}</h3><div class="grid">${q.options.map((v,i)=>btn('answer:'+i,v)).join('')}</div>${!g.final&&own.swap?btn('swap','↻ Swap question (1)'):''}`;
+ }
+ main.innerHTML=`<section class="card remote">${title}<div class="control">${body}</div>${btn('leave','Leave room')}</section>`;
+}
+function drawRoom(){
+ const host=room.seat===-1;
+ headerButton.textContent='Room '+room.code;
+ banner.innerHTML=host&&!room.lobby&&!panel?btn('manage','Room '+room.code+' · '+room.status.filter(x=>x==='online').length+'/6 phones · Manage'):'';
+ if(!host)return controller();
+ if(room.lobby||panel)return lobby();
+ ({board,quiz,win})[g.phase]();
+ const exit=main.querySelector('[data-act="home"]');
+ if(exit)exit.remove();
+ const replay=main.querySelector('[data-act="setup"]');
+ if(replay){replay.dataset.act='again';replay.textContent='Play again with this room'}
+}
+function networkClick(action){
+ if(['rules','close','sound','full'].includes(action))return false;
+ if(room){
+  if(!socket.connected)return true;
+  if(action==='home'||action==='manage'){if(room.seat===-1){panel=true;drawRoom()}return true}
+  if(action==='wifi'){
+   socket.emit('qr',location.origin,$('#wifi').value.trim());return true;
+  }
+  if(action==='address'){linkIndex=(linkIndex+1)%links.length;lobby();return true}
+  if(action==='backgame'){panel=false;drawRoom();return true}
+  if(action==='begin')panel=false;
+  if(['end','leave'].includes(action)&&!confirm(action==='end'?'Close the room for everyone?':'Leave this room?'))return true;
+  if(action.startsWith('release:')&&!confirm('Free this player’s place for another phone?'))return true;
+  socket.emit('command',{action,rev:room.rev});return true;
+ }
+ if(action==='host'){notice('');setup();return true}
+ if(action==='join'){joinForm();return true}
+ if(action==='find'){findRoom();return true}
+ if(action==='refresh'){socket.emit('list',joinCode);return true}
+ if(action.startsWith('claim:')){
+  chosenSeat=Number(action.split(':')[1]);
+  notice('');profile();return true;
+ }
+ if(action.startsWith('avatar:')||action.startsWith('group:')){
+  const [kind,n]=action.split(':');
+  if(kind==='avatar')character=tokens[+n];else ageGroup=+n;
+  document.querySelectorAll('[data-act^="'+kind+':"]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.act===action)));
+  notice('');return true;
+ }
+ if(action==='joinplayer'){
+  identityName=$('#nickname').value.trim();
+  if(!identityName){notice('Enter your name to join.');$('#nickname').focus();return true}
+  if(ageGroup===undefined){notice('Choose your age group to join.');return true}
+  if(!waiting){waiting=true;socket.emit('claim',{code:joinCode,seat:chosenSeat,age:ageGroup,name:identityName,token:character})}
+  return true;
+ }
+ if(action==='openphones'){
+  if(!waiting&&connect()){
+   readForm();waiting=true;notice('Opening phone lobby…');socket.emit('create',draft);
+  }
+  return true;
+ }
+ if(action==='home'){joinCode='';waiting=false;notice('')}
+ return false;
+}
+try{ticket=JSON.parse(sessionStorage.getItem(roomKey))}catch{}
+if(ticket&&(!queryCode||ticket.code===queryCode)){
+ main.innerHTML='<section class="card">Rejoining the room…</section>';connect();
+}else if(/^\d{4}$/.test(queryCode)){
+ remember(null);joinForm(queryCode);findRoom();
+}

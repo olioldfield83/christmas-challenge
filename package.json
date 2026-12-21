@@ -1,0 +1,17 @@
+{
+  "name": "great-christmas-challenge",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node test.js && node network.test.js",
+    "build": "node --check server.js && node --check public/network.js && node --check public/game.js && node test.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}
