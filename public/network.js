@@ -1,7 +1,7 @@
 // The server owns connected matches. Each tab retains its own seat on refresh.
 const roomKey='christmas-seat-2',queryCode=new URLSearchParams(location.search).get('room');
 let available=[],occupied=[],chosenSeat,identityName='',character,ageGroup;
-const characterNames=['Santa','Snowman','Reindeer','Penguin','Elf','Cookie','Polar bear','Present','Sleigh','Bell','Fox','Rabbit','Owl','Squirrel','Mouse','Cat'];
+const characterNames=['Santa','Snowman','Reindeer','Penguin','Elf','Cookie','Polar bear','Present','Sleigh','Bell','Fox','Rabbit','Owl','Squirrel','Mouse','Cat face','Cat'];
 let socket,room,ticket,links=[],linkIndex=0,panel=false,joinCode='',waiting=false;
 const headerButton=$('header>button');
 const banner=document.createElement('aside');
