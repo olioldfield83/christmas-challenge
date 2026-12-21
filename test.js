@@ -324,9 +324,19 @@ console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and h
  assert(session.participants.every(p=>p.deadline>=before+15000&&p.deadline<=Date.now()+15000));
  for(const kind of cfg.extras){
   assert.equal(session.order.filter(item=>item.kind===kind).length,2);
-  const game=newMatch(roster);
+  const cards=decks[kind];
+  assert.equal(new Set(cards.map(c=>JSON.stringify(c.clue??c.image))).size,45);
+  assert(cards.every((c,i)=>c.id===kind+'-'+i&&new Set(c.answers).size===c.answers.length));
+  if(kind==='links')assert(cards.every(c=>c.clue.length===4));
+  if(kind==='world')assert(cards.every(c=>fs.existsSync('public/world/'+c.image+'.jpg')));
+  const game=newMatch({...roster,settings:{...defaultSettings(),rounds:45}});
+  assert(validSettings(game.settings));
+  const oldIds=cards.slice(0,15).map(c=>c.id);
+  const fresh=startQuiz(game,seats,[],false,[],false,kind,oldIds);
+  assert.equal(fresh.order.length,30);
+  assert(fresh.order.every(c=>!oldIds.includes(c.id)));
   const quiz=startQuiz(game,seats,[],false,[],false,kind);
-  assert.equal(quiz.order.length,15);
+  assert.equal(quiz.order.length,45);
   while(quiz.phase!=='finished'){
    const host=quizView(quiz,-1);
    assert.equal(host.card.kind,kind);
@@ -342,9 +352,12 @@ console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and h
    if(kind==='world')assert(reveal.card.url&&reveal.card.landmark&&reveal.card.country===reveal.players[0].correct);
    playQuiz(game,quiz,-1,'next');
   }
-  assert.equal(new Set(quiz.usedCards).size,15);
-  assert(quizView(quiz,-1).players.every(p=>p.stats.hits===15&&p.stats.longest===15&&p.stats.byCategory[kind]===15));
+  assert.equal(new Set(quiz.usedCards).size,45);
+  assert(quizView(quiz,-1).players.every(p=>p.stats.hits===45&&p.stats.longest===45&&p.stats.byCategory[kind]===45));
+  run('saveCards([...usedCards(),...'+JSON.stringify(quiz.usedCards)+'])');
   assert.equal(startQuiz(game,seats,[],false,[],false,kind,quiz.usedCards),null);
  }
+ assert.equal(run('new Set(usedCards()).size'),135);
+ assert.equal(startQuiz(match,seats,[],false,[],false,null,run('usedCards()')).order.length,5);
 }
-console.log('Custom settings, all 45 special clues, history and awards passed');
+console.log('Custom settings, all 135 special clues, history and awards passed');

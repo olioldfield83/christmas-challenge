@@ -23,14 +23,14 @@ Once play begins the line-up stays fixed. A disconnected player can reconnect in
 Open **Game settings** during setup or in the phone lobby. The host browser remembers saved preferences.
 
 - Pick the categories to include. Board games need at least as many categories as the bauble target.
-- Choose 5, 10, 15, 20 or 30 regular questions. This also caps standalone quizzes. Games can be shorter when fresh questions run out.
+- Choose 5, 10, 15, 20, 30 or 45 regular questions. This also caps standalone quizzes. Games can be shorter when fresh questions run out.
 - In **Everyone answers**, each enabled extra round adds up to two clues. Santa’s Final Gamble adds up to five final questions. Turn these off for a fixed maximum length.
 - Toggle sleigh bells, applause, drumrolls and victory fanfares on the main screen. The device sound control also silences the timer and music.
 - Awards recognise fastest correct answer, accuracy, streaks and category specialists. Ties are shared. Awards do not change scores.
 
 ## Three family quizzes
 
-In the phone lobby, play each quiz on its own or select it as an extra in **Game settings** for **Everyone answers**. Each has 15 clues. The main screen and phones share the clue. Juniors choose from three answers and everyone else gets four.
+In the phone lobby, play each quiz on its own or select it as an extra in **Game settings** for **Everyone answers**. Each has 45 clues, giving 135 across the three quizzes. Choose 45 regular questions to play a full fresh deck. The main screen and phones share the clue. Juniors choose from three answers and everyone else gets four.
 
 - **Movie Emoji Quiz** asks players to identify a film from emoji.
 - **Where in the World?** asks for the country shown in a landmark photo. The reveal names the landmark and links to the [photo credits](PHOTO-CREDITS.md).

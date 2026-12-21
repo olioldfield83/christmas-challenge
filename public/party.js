@@ -8,7 +8,7 @@ try{
 function usedCards(){
  try{
   const ids=JSON.parse(localStorage.getItem(cardKey)||'[]');
-  return Array.isArray(ids)?ids.filter(id=>/^(movies|world|links)-([0-9]|1[0-4])$/.test(id)):[];
+  return Array.isArray(ids)?ids.filter(id=>/^(movies|world|links)-([0-9]|[1-3][0-9]|4[0-4])$/.test(id)):[];
  }catch{return []}
 }
 function saveCards(ids){
@@ -24,7 +24,7 @@ function settingsDialog(s=preferences){
  const check=(group,value,label,on)=>`<label><input type="checkbox" name="${group}" value="${value}" ${on?'checked':''}> ${label}</label>`;
  modal.innerHTML=`<div class="settings"><h3>Game settings</h3>
  <div class="settingGrid"><label>Seconds per question ${choice('seconds',[10,15,20,30,45])}</label>
- <label>Regular quiz questions ${choice('rounds',[5,10,15,20,30])}</label></div>
+ <label>Regular quiz questions ${choice('rounds',[5,10,15,20,30,45])}</label></div>
  <p>Standalone quizzes stop when they run out of fresh clues. The board uses your bauble target.</p>
  <fieldset><legend>Trivia and board categories</legend>
  <div>${btn('allCats','All')}${btn('noCats','Clear')}</div>
