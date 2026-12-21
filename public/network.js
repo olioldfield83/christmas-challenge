@@ -76,8 +76,7 @@ function connect(){
    const quiz=state.quiz;
    if(!quiz)effects(state.action);
    else if(quiz.phase==='finished')festive('win');
-   else if(quiz.phase==='wager'||(quiz.phase==='results'&&quiz.round===quiz.total))festive('roll');
-   else if(quiz.phase==='results'&&quiz.players.some(p=>p.earned>0))festive('applause');
+   else if(quiz.phase==='wager')festive('roll');
    else if(quiz.phase==='open'&&!quiz.music&&(quiz.round===1||quiz.finalRound===1))festive('bells');
    else stopFestive();
   }

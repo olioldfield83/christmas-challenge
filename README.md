@@ -25,7 +25,7 @@ Open **Game settings** during setup or in the phone lobby. The host browser reme
 - Pick the categories to include. Board games need at least as many categories as the bauble target.
 - Choose 5, 10, 15, 20, 30 or 45 regular questions. This also caps standalone quizzes. Games can be shorter when fresh questions run out.
 - In **Everyone answers**, each enabled extra round adds up to two clues. Santa’s Final Gamble adds up to five final questions. Turn these off for a fixed maximum length.
-- Toggle sleigh bells, applause, drumrolls and victory fanfares on the main screen. The device sound control also silences the timer and music.
+- Answer reveals are silent. Toggle sleigh bells, drumrolls and the victory fanfare with applause on the main screen. The device sound control also silences the timer and music.
 - Awards recognise fastest correct answer, accuracy, streaks and category specialists. Ties are shared. Awards do not change scores.
 
 ## Three family quizzes

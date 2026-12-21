@@ -262,7 +262,7 @@ document.addEventListener('click',e=>{
 });
 function effects(a){
  if(a==='roll'){chime(440,554);$('.die')?.animate([{transform:'rotate(-180deg) scale(.4)'},{transform:'rotate(0)'}],350)}
- if(a==='answer'){if(g.q.selection===g.q.answers[0])festive('applause');else chime(392,330)}
+ if(a==='answer')stopFestive();
  if(g.phase==='win')festive('win');
  else if(g.phase==='quiz'&&g.final&&g.q.selection===null)festive('roll');
  else if(a==='begin')festive('bells');
