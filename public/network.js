@@ -7,7 +7,7 @@ const headerButton=$('header>button');
 const banner=document.createElement('aside');
 $('header').after(banner);
 const eyeKey='christmas-eyes-v1';
-let includeEyes=true;
+
 function seenEyes(){
  try{
   const saved=JSON.parse(localStorage.getItem(eyeKey)||'[]');
@@ -61,6 +61,7 @@ function connect(){
   room=state;g=state.game;
   if(state.seat===-1){
    if(state.quiz?.shown?.length)rememberEyes(state.quiz.shown);
+   if(state.quiz?.usedCards?.length)saveCards([...usedCards(),...state.quiz.usedCards]);
    if(state.quiz?.played?.length)rememberSongs(state.quiz.played);
    if(state.quiz?.music&&state.quiz.phase==='open')playClip(state.quiz);
    else stopMusic();
@@ -71,10 +72,18 @@ function connect(){
   drawRoom();
   // Reading the standings can leave a phone scrolled past the next timer.
   if(changed&&(['open','wager'].includes(state.quiz?.phase)||(g.phase==='quiz'&&g.q.selection===null)))window.scrollTo(0,0);
-  if(changed&&state.seat===-1)effects(state.action);
+  if(changed&&state.seat===-1){
+   const quiz=state.quiz;
+   if(!quiz)effects(state.action);
+   else if(quiz.phase==='finished')festive('win');
+   else if(quiz.phase==='wager'||(quiz.phase==='results'&&quiz.round===quiz.total))festive('roll');
+   else if(quiz.phase==='results'&&quiz.players.some(p=>p.earned>0))festive('applause');
+   else if(quiz.phase==='open'&&!quiz.music&&(quiz.round===1||quiz.finalRound===1))festive('bells');
+   else stopFestive();
+  }
  });
  socket.on('ended',message=>{
-  stopCountdown();stopMusic();
+  stopCountdown();stopMusic();stopFestive();
   const old=ticket;identityName='';ageGroup=undefined;remember(null);room=null;panel=false;waiting=false;links=[];
   socket.disconnect();socket=null;joinCode='';
   headerButton.textContent='✦ Christmas Challenge';banner.innerHTML='';
@@ -150,18 +159,15 @@ function lobby(){
  ${btn('wifi','Update QR code')}</details>`:''}</div>
  <div><h3>${count} of 6 connected</h3><div class="places">${places||'Waiting for players…'}</div>
  <p>${count<2?'At least two players need to join.':count+' players · '+format}</p></div></div>
- <div class="quizInvite">Only connected players take part. One phone per player.
+ <div class="quizInvite">${settingsButton()}
  <div class="actions"><button class="primary" data-act="together" ${disabled}>Everyone answers</button>
+ <button data-act="begin" ${disabled}>Start board game →</button></div>
+ <h4>Play a standalone quiz</h4>
+ <div class="quizMenu">${Object.entries(roundNames).map(([key,title])=>`<button data-act="${key}" ${disabled}>${title}</button>`).join('')}
  <button data-act="eyes" ${disabled}>👀 Celebrity Eyes</button>
- <button data-act="music" ${disabled}>🎵 Name that tune</button>
- <button data-act="begin" ${disabled}>Start board game →</button></div></div>
- <div class="musicSettings"><b>👀 Celebrity Eyes</b>
- <label><input type="checkbox" id="includeEyes" ${includeEyes?'checked':''}> Include up to two eye clues in Everyone answers</label>
- ${seenEyes().length?btn('resetEyes','Reset picture history'):''}</div>
- ${musicSettings()}
+ <button data-act="music" ${disabled}>🎵 Name that tune</button></div></div>
  <div class="actions">${btn('end','Close room')}${btn('lock',room.locked?'Unlock joining':'Lock joining')}</div></section>`;
- $('#includeEyes').onchange=e=>{includeEyes=e.target.checked};
- $('#includeMusic').onchange=e=>{includeMusic=e.target.checked};
+
 }
 function controller(){
  const me=g.teams.flatMap(t=>t.members)[room.seat],mine=room.active===room.seat;
@@ -171,7 +177,7 @@ function controller(){
  if(!room.hostOnline)body='<p>Waiting for the host to reconnect…</p>';
  else if(room.lobby)body=`<h3>✓ You’re in!</h3><p>You can change your age group until the host starts the match.</p>${ageChoices('age',me.age)}`;
  else if(g.phase==='empty'||(g.phase==='board'&&g.roll&&!destinations().length))body='<p>No fresh questions left. Check the host screen.</p>';
- else if(g.phase==='win')body=`<h3>🏆 ${team().members.map(name).join(' & ')}</h3><p>Christmas champions!</p>`;
+ else if(g.phase==='win')body=`<h3>🏆 ${team().members.map(name).join(' & ')}</h3><p>Christmas champions!</p>${awards()}`;
  else if(g.phase==='quiz'&&g.q.selection!==null)body=`<h3>${g.q.selection===g.q.answers[0]?'Correct!':g.q.timedOut?'Time’s up! The answer was':'The answer was'}</h3><p>${g.q.answers[0]}</p><p>${name(player())}${responseStats(g.q.elapsed,player().streak)}</p>${boardLeaders()}<p>Waiting for the host to continue…</p>`;
  else if(!mine)body=`<p>It’s ${name(player())}’s turn.</p><p>Watch the TV. Your controls will appear here automatically.</p>`;
  else if(g.phase==='board'){
@@ -226,7 +232,7 @@ function standings(quiz){
 }
 
 function wagerScreen(quiz,host,mine,people,progress){
- const timer=timerBar(quiz.players[0].deadline,2,'Choose your wager');
+ const timer=timerBar(quiz.players[0].deadline,2,'Choose your wager',questionMs());
  const title=`<small>🎅 Santa’s Final Gamble</small><h2>${icons[quiz.category]} ${cats[quiz.category]}</h2>`;
  const rules='<p>Correct answers win 2 points plus your wager. Wrong or missed answers lose your wager. No wager means zero risk.</p>';
  if(host)return title+timer+rules+progress+`<div class="statusGrid">${quiz.players.map(p=>
@@ -242,11 +248,11 @@ function drawQuiz(host){
  const quiz=room.quiz,people=g.teams.flatMap(t=>t.members);
  const mine=quiz.players.find(p=>p.seat===room.seat);
  const total=quiz.players.length,locked=quiz.players.filter(p=>p.locked).length;
- const mode=quiz.eyesOnly?'Celebrity Eyes':quiz.musicOnly?'Name that tune':'Everyone answers';
+ const mode=roundNames[quiz.standalone]??(quiz.eyesOnly?'Celebrity Eyes':quiz.musicOnly?'Name that tune':'Everyone answers');
  const stage=quiz.finalRound?`🎅 Santa’s Final Gamble · ${quiz.finalRound} of ${quiz.finalCount} · Double points`:
   `${mode} · Round ${quiz.round} of ${quiz.total-quiz.finalCount}`;
  const heading=`<small>${stage}</small>
- <h3>${quiz.eye?'👀 Whose eyes are these?':quiz.music?'🎵 Name that tune':icons[quiz.category]+' '+cats[quiz.category]}</h3>`;
+ <h3>${quiz.card?{movies:'🎬 Which film is this?',world:'🗺️ Which country is this?',links:'🔗 What connects these clues?'}[quiz.card.kind]:quiz.eye?'👀 Whose eyes are these?':quiz.music?'🎵 Name that tune':icons[quiz.category]+' '+cats[quiz.category]}</h3>`;
  const progress=`<p class="progress">${locked} of ${total} locked in</p>`;
  let body;
  const normalEnd=quiz.total-quiz.finalCount;
@@ -254,7 +260,7 @@ function drawQuiz(host){
   quiz.round===quiz.total-1&&quiz.finalCount?'Place wagers →':quiz.round===normalEnd?'Santa’s Final Gamble →':'Next round →';
  if(quiz.phase==='wager')body=wagerScreen(quiz,host,mine,people,progress);
  else if(quiz.phase==='finished'){
-  body=`<small>${mode}</small><h2>Final scores</h2>${standings(quiz)}
+  body=`<small>${mode}</small><h2>Final scores</h2>${standings(quiz)}${awards(quiz)}
   <p>${individuals()?'Highest score wins.':'Teams are ranked by average points per player.'} Tied leaders share the win.</p>
   ${host?btn('lobby','Return to lobby','primary'):'<p>Waiting for the host…</p>'}`;
  }else if(host){
@@ -264,7 +270,8 @@ function drawQuiz(host){
    const status=p.timedOut?'Time’s up':p.locked?'✓ Locked in':room.status[p.seat]==='online'?'Thinking…':'Reconnecting…';
    return `<div class="playerStatus"><b>${name(person)}</b><div>${individuals()?'':teamName(p.side)+' · '}${status} · ${p.points} pts</div></div>`;
   }).join(''):'';
-  const key=quiz.eye?eyeClue(quiz.eye)+'<p><strong>'+esc(quiz.players[0].correct||'')+'</strong></p>':[...new Map(quiz.players.map(p=>[people[p.seat].age,p])).entries()]
+  const visual=quiz.card?specialClue(quiz.card):eyeClue(quiz.eye);
+  const key=visual?visual+'<p><strong>'+esc(quiz.players[0].correct||'')+'</strong></p>':[...new Map(quiz.players.map(p=>[people[p.seat].age,p])).entries()]
    .slice(0,quiz.music?1:undefined).map(([age,p])=>`<p>${quiz.music?'':'<b>'+levels[age]+'</b> · '}${p.picture||''} ${p.title}<br><strong>${esc(p.correct)}</strong></p>`).join('');
   const timers=new Map();
   if(open)for(const p of quiz.players){
@@ -273,10 +280,10 @@ function drawQuiz(host){
    timers.set(p.deadline,timerBar(p.deadline,age));
   }
   const listen=quiz.music&&open?btn('replaySong',playing?'↻ Replay clip':'▶ Play clip','primary'):'';
-  body=heading+(open?eyeClue(quiz.eye):'')+listen+(open?[...timers.values()].join('')+progress+`<div class="statusGrid">${cards}</div><p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${quiz.last?'':btn('reveal','Reveal early')}`:
+  body=heading+(open?visual:'')+listen+(open?[...timers.values()].join('')+progress+`<div class="statusGrid">${cards}</div><p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${quiz.last?'':btn('reveal','Reveal early')}`:
    `<div class="recap"><div class="key">${key}${btn('next',nextLabel,'primary')}</div>${quiz.last?'<div class="mystery">🏆<h3>Who won?</h3><p>Wagers and scores are locked.</p></div>':standings(quiz)}</div>`);
  }else{
-  const prompt=quiz.eye?eyeClue(quiz.eye):`${mine.picture?'<div class="picture">'+mine.picture+'</div>':''}<h3>${mine.title}</h3>`;
+  const prompt=quiz.card?specialClue(quiz.card):quiz.eye?eyeClue(quiz.eye):`${mine.picture?'<div class="picture">'+mine.picture+'</div>':''}<h3>${mine.title}</h3>`;
   const answers=mine.options.map((v,i)=>btn('submit:'+i,esc(v))).join('');
   const result=mine.timedOut?'Time’s up':!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +'+mine.earned:'Incorrect';
   body=heading+`<p>${name(people[mine.seat])} · ${mine.points} ${mine.points===1?'pt':'pts'}${quiz.last?' · Wager '+mine.wager:''}</p>`+prompt;
@@ -327,33 +334,18 @@ function networkClick(action){
   if(action==='address'){linkIndex=(linkIndex+1)%links.length;lobby();return true}
   if(action==='backgame'){panel=false;drawRoom();return true}
   if(action==='reveal'&&!confirm('Reveal now? Unanswered questions will score zero.'))return true;
-  if(action==='resetEyes'){
-   if(confirm('Make all celebrity eye clues available again?')){
-    try{localStorage.removeItem(eyeKey)}catch{storageWarning()}
-    lobby();
-   }
-   return true;
-  }
-  if(action==='resetSongs'){
-   if(confirm('Make all songs available again?')){
-    try{localStorage.removeItem(musicKey)}catch{storageWarning()}
-    lobby();
-   }
-   return true;
-  }
   if(action==='replaySong'){
    if(muted||!audio){notice('Turn sound on to play the clip.');return true}
    audio.resume().then(()=>{if(room?.quiz?.music&&room.quiz.phase==='open'){playClip(room.quiz,true);drawRoom()}});
    return true;
   }
-  if(['music','together','eyes'].includes(action)){
+  if(['music','together','eyes','begin'].includes(action)||Object.hasOwn(roundNames,action)){
    const tracks=action==='music'||(action==='together'&&includeMusic)?playlist():[];
    if(tracks.some(t=>!t.used)&&(muted||!audio)){
     notice('Turn sound on for music or untick the music option for Everyone answers.');return true;
    }
-   socket.emit('command',{action,rev:room.rev,seenEyes:seenEyes(),includeEyes,heard:tracks.map(t=>t.used)});return true;
+   socket.emit('command',{action,rev:room.rev,settings:preferences,usedCards:usedCards(),seenEyes:seenEyes(),includeEyes,heard:tracks.map(t=>t.used)});return true;
   }
-  if(action==='begin')panel=false;
   if(['end','leave'].includes(action)&&!confirm(action==='end'?'Close the room for everyone?':'Leave this room?'))return true;
   if(action.startsWith('release:')&&!confirm('Free this player’s place for another phone?'))return true;
   socket.emit('command',{action,rev:room.rev});return true;

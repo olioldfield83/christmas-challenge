@@ -1,7 +1,9 @@
 const http=require('node:http'),fs=require('node:fs'),os=require('node:os');
 const {randomBytes,randomInt}=require('node:crypto');
 const {Server}=require('socket.io'),QR=require('qrcode');
-const {newMatch,engine,tokens,joinedTeams,activeSeat}=require('./public/engine');
+const {decks}=require('./specials');
+const cardIds=new Set(Object.values(decks).flat().map(c=>c.id));
+const {newMatch,engine,tokens,joinedTeams,activeSeat,validSettings,defaultSettings}=require('./public/engine');
 const {expireQuiz,pending,startQuiz,playQuiz,quizView}=require('./simultaneous');
 const bank=require('./public/questions');
 const portraits=require('./eyes');
@@ -17,6 +19,8 @@ const lan=process.env.LAN_IP?[process.env.LAN_IP]:Object.entries(interfaces)
 const types={'index.html':'text/html','questions.js':'text/javascript','game.js':'text/javascript',
  'music.js':'text/javascript','engine.js':'text/javascript','network.js':'text/javascript','style.css':'text/css','village.png':'image/png'};
 portraits.forEach((_,id)=>{types['eyes/'+id+'.jpg']='image/jpeg'});
+decks.world.forEach((_,id)=>{types['world/'+id+'.jpg']='image/jpeg'});
+types['party.js']='text/javascript';
 const server=http.createServer((req,res)=>{
  const file=req.url.split('?')[0].slice(1)||'index.html';
  if(!Object.hasOwn(types,file))return res.writeHead(404).end();
@@ -176,13 +180,19 @@ io.on('connection',socket=>{
   if(r.lobby&&!host&&a==='leave'){drop(r,seat);return update(r)}
   if(r.lobby&&host&&/^release:[0-5]$/.test(a)){drop(r,+a.at(-1));return update(r)}
   if(r.lobby&&host&&a==='lock'){r.locked=!r.locked;return update(r)}
-  if(host&&r.lobby&&(a==='begin'||a==='together'||a==='music'||a==='eyes')){
+  const standalone=Object.hasOwn(decks,a)?a:null;
+  if(host&&r.lobby&&(a==='begin'||a==='together'||a==='music'||a==='eyes'||standalone)){
+   const settings=msg.settings??defaultSettings();
+   if(!validSettings(settings))return warn('Check the game settings and select a category.');
+   if(a==='begin'&&settings.categories.length<r.game.target)return warn('Select at least '+r.game.target+' categories for this board.');
    const roster=r.seats.filter(m=>m?.socket);
    if(roster.length<2)return warn('Connect at least two players to start.');
    // Share question history with the lobby but isolate all match progress.
    const teams=joinedTeams(r.game.teams,r.seats.map(m=>!!m?.socket));
-   const game={...r.game,teams:structuredClone(teams)};
-   if(a==='together'||a==='music'||a==='eyes'){
+   const game={...r.game,settings,teams:structuredClone(teams)};
+   if(a!=='begin'){
+    const used=msg.usedCards??[];
+    if(!Array.isArray(used)||used.length>cardIds.size||!used.every(id=>cardIds.has(id)))return warn('Invalid round history.');
     const heard=msg.heard??[];
     if(!Array.isArray(heard)||(heard.length&&heard.length!==songTitles.length)||
      !heard.every(value=>typeof value==='boolean'))return warn('Invalid music history.');
@@ -194,7 +204,8 @@ io.on('connection',socket=>{
     const eyes=a==='eyes'||(a==='together'&&msg.includeEyes===true)
      ?portraits.map((_,i)=>i).filter(i=>!seen.includes(i)):[];
     if(a==='eyes'&&!eyes.length)return warn('All celebrities have been played. Reset picture history to play again.');
-    r.quiz=startQuiz(game,roster,a==='eyes'?[]:tracks,a==='music',eyes,a==='eyes');
+    r.quiz=startQuiz(game,roster,a==='eyes'?[]:tracks,a==='music',eyes,a==='eyes',standalone,used);
+    if(!r.quiz&&standalone)return warn('All clues in this quiz have been played. Reset its history in Game settings.');
     if(!r.quiz)return warn('No fresh rounds for these age groups. Close the room to review question history.');
    }
    r.seats.forEach((m,i)=>{if(m&&!m.socket)drop(r,i)});
