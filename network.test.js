@@ -84,10 +84,11 @@ async function test(){
    p.emit('claim',{code,seat,age:2,name:'Second',token:tokens[10]});
    assert.match((await conflict)[0].message,/character/);
   }
-  p.emit('claim',{code,seat,age:(seat+1)%3,name:'Family '+seat,token:tokens[10+seat]});await until(()=>p.state);
+  const token=seat===4?'🐈':tokens[10+seat];
+  p.emit('claim',{code,seat,age:(seat+1)%3,name:'Family '+seat,token});await until(()=>p.state);
   assert.equal(p.state.seat,seat);
   const player=p.state.game.teams.flatMap(t=>t.members)[seat];
-  assert.equal(player.name,'Family '+seat);assert.equal(player.token,tokens[10+seat]);
+  assert.equal(player.name,'Family '+seat);assert.equal(player.token,token);
  }
  await until(()=>host.state.status.every(s=>s==='online'));
  const ages=()=>host.state.game.teams.flatMap(t=>t.members.map(p=>p.age));
