@@ -19,11 +19,25 @@ async function together(host,phones){
  await until(()=>[host,...phones].every(p=>p.state.quiz?.round===1));
  const categories=[];
  const bank=require('./public/questions');
- for(let n=1;n<=20;n++){
+ for(let n=1;n<=25;n++){
   // Space out the synthetic turns to respect the server's input rate limit.
   if(n%5===0)await delay(400);
+  if(n===25){
+   assert.equal(host.state.quiz.phase,'wager');
+   assert.equal(host.state.history.length,73);
+   assert(phones.every(p=>p.state.quiz.players.every(row=>!('options' in row||'title' in row))));
+   phones[0].sendMove('wager:5');
+   await until(()=>host.state.quiz.players[0].locked);
+   assert(host.state.quiz.players.every(p=>!('wager' in p)));
+   const ticket=phones[0].ticket;
+   phones[0].disconnect();phones[0]=await client();phones[0].emit('resume',ticket);
+   await until(()=>phones[0].state?.quiz?.players[0].wager===5);
+   for(const p of phones.slice(1))p.sendMove('wager:0');
+   await until(()=>[host,...phones].every(p=>p.state.quiz.phase==='open'));
+   assert.equal(phones[1].state.quiz.players[0].wager,undefined);
+  }
   const rev=host.state.rev;
-  assert.equal(host.state.quiz.total,20);
+  assert.equal(host.state.quiz.total,25);
   const quiz=host.state.quiz;
   assert.equal(host.state.history.length,1+3*n);
   assert.equal(new Set(host.state.history).size,1+3*n);
@@ -56,21 +70,31 @@ async function together(host,phones){
   else phones.slice(1).forEach((p,i)=>p.sendMove(actions[i+1],rev));
   await until(()=>[host,...phones].every(p=>p.state.quiz.phase==='results'));
   const rows=host.state.quiz.players;
-  assert.equal(rows[0].points,n);
-  assert.equal(rows[0].streak,n);assert.equal(rows[0].earned,1);
+  if(n===25){
+   assert.equal(rows[0].points,28);
+   assert(rows.every(p=>!('earned' in p||'wager' in p)));
+   host.sendMove('next');
+   await until(()=>[host,...phones].every(p=>p.state.quiz.phase==='finished'));
+   assert.equal(host.state.quiz.players[0].points,35);
+   assert.equal(host.state.quiz.players[0].wager,5);
+   break;
+  }
+  const expected=n+Math.max(0,n-20);
+  assert.equal(rows[0].points,expected);
+  assert.equal(rows[0].streak,n);assert.equal(rows[0].earned,n>20?2:1);
   assert.equal(rows[1].streak,n===1?1:n-2);
   assert.equal(rows[5].streak,0);assert.equal(rows[5].earned,0);
   assert(rows.every(p=>p.locked?Number.isFinite(p.elapsed)&&p.elapsed>=0:p.elapsed===null));
-  assert.equal(rows[1].points,n-(n>=2?1:0));
+  assert.equal(rows[1].points,expected-(n>=2?1:0));
   assert.equal(rows[5].points,0);
   assert(rows.every(p=>p.correct));
   host.sendMove('next');
-  await until(()=>[host,...phones].every(p=>n===20?p.state.quiz.phase==='finished':p.state.quiz.round===n+1));
+  await until(()=>[host,...phones].every(p=>p.state.quiz.round===n+1));
   if(n===1)phones[0].sendMove(actions[0],rev);
  }
- for(let c=0;c<10;c++)assert.equal(categories.filter(v=>v===c).length,2);
+ for(let c=0;c<10;c++)assert.equal(categories.slice(0,20).filter(v=>v===c).length,2);
  host.sendMove('lobby');await until(()=>[host,...phones].every(p=>p.state.lobby&&!p.state.quiz));
- console.log('Simultaneous answers, privacy, reconnect, early reveal, scoring and 20 rounds passed');
+ console.log('Simultaneous answers, privacy, reconnect, early reveal, scoring, 25 rounds and private wagers passed');
 }
 async function variableRosters(){
  for(const [mode,slots,sizes,action] of [
@@ -165,8 +189,8 @@ async function test(){
  phones[0].sendMove('roll');await until(()=>host.state.rev===base+2);
  host.sendMove(engine(host.state.game).allowed()[0]);
  await until(()=>phones[0].state.rev===base+3);
- await until(()=>host.state.history.length===62);
- assert.equal(new Set(host.state.history).size,62);
+ await until(()=>host.state.history.length===77);
+ assert.equal(new Set(host.state.history).size,77);
  const before=phones[0].state.game.q;
  assert.equal(before.age,0);assert.equal(before.options.length,3);assert.deepEqual(before.answers,[]);
  phones[0].disconnect();await until(()=>host.state.status[0]==='away');

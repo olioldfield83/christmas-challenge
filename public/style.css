@@ -189,3 +189,14 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
 .musicSettings label{display:block;margin-top:10px}
 .musicSettings button{padding:8px 12px;margin:4px}
 .musicSettings input[type=checkbox]{accent-color:var(--gold)}
+
+.wagers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.wagers button{font-size:1.5rem;color:var(--gold);min-height:60px}
+.wagers button:only-child{grid-column:1/-1}
+.mystery{font-size:3rem;color:var(--gold)}
+.mystery p{font-size:1rem;color:#fff9e8}
+@media(prefers-reduced-motion:no-preference){
+ .grandPodium .standing{animation-delay:calc((5 - var(--order))*180ms)}
+ .grandPodium .leader{animation-delay:1.25s}
+ .grandPodium .leader .place{animation-delay:1.5s}
+}

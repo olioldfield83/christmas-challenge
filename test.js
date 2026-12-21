@@ -55,15 +55,21 @@ console.log('900 question records and all 9 game combinations passed');
 
 // Exhaust a complete mixed-age bank. Only revealed rounds consume history.
 const {newMatch,engine,tokens}=require('./public/engine');
-const {startQuiz,playQuiz}=require('./simultaneous');
+const {startQuiz,playQuiz,expireQuiz,quizView}=require('./simultaneous');
 const bank=require('./public/questions');
 const roster={mode:3,target:3,players:tokens.slice(0,6).map((token,i)=>({token,name:String(i),age:i%3}))};
 const seats=roster.players.map(()=>({socket:true}));
 const asked=new Set();
+function skipRound(game,quiz){
+ if(quiz.phase==='wager')expireQuiz(quiz,quiz.wagerDeadline,game);
+ expireQuiz(quiz,quiz.participants[0].deadline,game);
+ playQuiz(game,quiz,-1,'next');
+}
 function completeQuiz(game,expected){
  const quiz=startQuiz(game,seats);
  assert.equal(quiz.order.length,expected);
  for(let n=0;n<expected;n++){
+  if(quiz.phase==='wager')expireQuiz(quiz,quiz.wagerDeadline,game);
   assert.equal(quiz.phase,'open');
   const ids=new Set(quiz.participants.map(p=>p.question.id));
   assert.equal(ids.size,3);
@@ -72,24 +78,23 @@ function completeQuiz(game,expected){
    asked.add(id);
   }
   assert.equal(game.used.length,asked.size);
-  playQuiz(game,quiz,-1,'reveal');
-  playQuiz(game,quiz,-1,'next');
+  skipRound(game,quiz);
  }
  assert.equal(quiz.phase,'finished');
 }
-for(let n=0;n<12;n++)completeQuiz(newMatch(roster,[...asked]),20);
-completeQuiz(newMatch(roster,[...asked]),10);
+for(let n=0;n<10;n++)completeQuiz(newMatch(roster,[...asked]),25);
 assert.equal(asked.size,750);
 assert.equal(startQuiz(newMatch(roster,[...asked]),seats),null);
 const allAdults={...roster,players:roster.players.map(p=>({...p,age:2}))};
 const remaining=newMatch(allAdults,[...asked]);
-for(let n=0;n<8;n++){
+for(let n=0;n<6;n++){
  const quiz=startQuiz(remaining,seats);
- assert.equal(quiz.order.length,n===7?10:20);
- while(quiz.phase==='open'){
+ assert.equal(quiz.order.length,25);
+ while(quiz.phase!=='finished'){
+  if(quiz.phase==='wager')expireQuiz(quiz,quiz.wagerDeadline,remaining);
   const id=quiz.participants[0].question.id;
   assert(!asked.has(id));asked.add(id);
-  playQuiz(remaining,quiz,-1,'reveal');playQuiz(remaining,quiz,-1,'next');
+  skipRound(remaining,quiz);
  }
 }
 assert.equal(asked.size,900);
@@ -116,7 +121,6 @@ assert.equal(exhausted.phase,'empty');
 console.log('All 900 questions used exactly once across games. Exhaustion checks passed.');
 
 // Exercise exact boundaries without waiting for real time to pass.
-const {expireQuiz,quizView}=require('./simultaneous');
 const {questionMs}=require('./public/engine');
 assert.deepEqual([0,1,2].map(questionMs),[20000,20000,20000]);
 const timed=newMatch(roster);
@@ -205,9 +209,10 @@ tracks[2].used=true;
 for(const musicOnly of [false,true]){
  const match=newMatch(roster);
  const quiz=startQuiz(match,seats,tracks,musicOnly);
- assert.equal(quiz.order.length,musicOnly?7:22);
+ assert.equal(quiz.order.length,musicOnly?7:27);
  const heard=new Set();
- while(quiz.phase==='open'){
+ while(quiz.phase!=='finished'){
+  if(quiz.phase==='wager')expireQuiz(quiz,quiz.wagerDeadline,match);
   const host=quizView(quiz,-1),phone=quizView(quiz,0);
   assert.equal(phone.played,undefined);
   if(host.music){
@@ -224,10 +229,41 @@ for(const musicOnly of [false,true]){
    assert(host.players.every(p=>!('correct' in p)));
    for(const p of quiz.participants)playQuiz(match,quiz,p.seat,correct(p));
    assert(quizView(quiz,0).players.every(p=>p.correct===title&&p.points===heard.size));
-  }else playQuiz(match,quiz,-1,'reveal');
+  }else expireQuiz(quiz,quiz.participants[0].deadline,match);
   playQuiz(match,quiz,-1,'next');
  }
  assert.equal(heard.size,musicOnly?7:2);
- assert.equal(match.used.length,musicOnly?0:60);
+ assert.equal(match.used.length,musicOnly?0:75);
 }
 console.log('Shared clips, no repeats, age choices, scoring and mixed rounds passed');
+
+// A disconnected player can miss both deadlines. Their stake is only charged
+// if they actually locked one in. No question is drawn during the wager window.
+const wagerGame=newMatch(roster);
+const gamble=startQuiz(wagerGame,seats);
+while(gamble.phase!=='wager')skipRound(wagerGame,gamble);
+assert.equal(wagerGame.used.length,72);
+const [risk,poor,absent]=gamble.participants;
+risk.points=6;poor.points=1;absent.points=3;
+for(const invalid of ['wager:-1','wager:6','wager:1.5','submit:0']){
+ assert.equal(playQuiz(wagerGame,gamble,0,invalid),undefined);
+}
+assert.equal(playQuiz(wagerGame,gamble,1,'wager:2'),undefined);
+assert.equal(playQuiz(wagerGame,gamble,0,'wager:5'),'locked');
+assert.equal(playQuiz(wagerGame,gamble,0,'wager:0'),undefined);
+assert.equal(playQuiz(wagerGame,gamble,1,'wager:1'),'locked');
+assert.equal(expireQuiz(gamble,gamble.wagerDeadline-1,wagerGame),undefined);
+assert.equal(expireQuiz(gamble,gamble.wagerDeadline,wagerGame),'advance');
+assert.equal(wagerGame.used.length,75);
+assert.equal(absent.wager,0);
+assert.equal(playQuiz(wagerGame,gamble,-1,'reveal'),undefined);
+playQuiz(wagerGame,gamble,1,'submit:'+poor.options.indexOf(poor.question.answers[1]));
+playQuiz(wagerGame,gamble,3,correct(gamble.participants[3]));
+expireQuiz(gamble,risk.deadline,wagerGame);
+assert.deepEqual(gamble.participants.map(p=>p.points),[1,0,3,2,0,0]);
+assert.equal(risk.streak,0);
+assert.equal(quizView(gamble,-1).players[0].points,6);
+assert.equal(quizView(gamble,1).players[0].wager,undefined);
+assert.equal(playQuiz(wagerGame,gamble,-1,'next'),'advance');
+assert.equal(quizView(gamble,-1).players[0].points,1);
+console.log('Wager limits, deadlines, privacy, losses and zero-risk answers passed');
