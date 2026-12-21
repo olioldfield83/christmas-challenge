@@ -13,7 +13,7 @@ const carols={
 const songTitles=Object.keys(carols);
 if(typeof module!=='undefined')module.exports=songTitles;
 const musicKey='christmas-songs-v1';
-let includeMusic=true,playing,output;
+let playing,output;
 function songHistory(){
  try{return new Set(JSON.parse(localStorage.getItem(musicKey)||'[]'))}catch{return new Set()}
 }
@@ -27,20 +27,13 @@ function playlist(){
  return songTitles
   .map(title=>({title,used:heard.has(title.toLowerCase())}));
 }
-function musicSettings(){
- const list=playlist(),left=list.filter(t=>!t.used).length;
- return `<div class="musicSettings"><b>🎵 Christmas instrumentals · ${left} of ${list.length} left</b>
- <p>Listen on the host speakers and choose the song on your phone.</p>
- ${left<list.length?btn('resetSongs','Reset music history'):''}
- <label><input type="checkbox" id="includeMusic" ${includeMusic?'checked':''}> Include up to two clips in Everyone answers</label></div>`;
-}
 function bells([tempo,sequence,chords,bar=8,pickup=0],bus){
  const step=30/tempo,notes=sequence.split(' ').map(Number);
  const triads={C:[48,55,64],F:[41,48,57],G:[43,50,59],D:[38,45,54],A:[45,52,60]};
- const start=audio.currentTime+.03;
+ const start=audio.currentTime+.03,durationSeconds=questionMs(0,g.settings)/1000;
  function note(pitch,beat,duration,volume){
   const t=start+step*beat;
-  if(t>=start+20)return;
+  if(t>=start+durationSeconds)return;
   for(const [ratio,level] of [[1,1],[2.01,.24],[3.99,.07]]){
    const osc=audio.createOscillator(),gain=audio.createGain();
    osc.frequency.value=440*Math.pow(2,(pitch-69)/12)*ratio;
@@ -52,7 +45,7 @@ function bells([tempo,sequence,chords,bar=8,pickup=0],bus){
   }
  }
  const length=notes.reduce((sum,n,i)=>sum+(i%2?n:0),0);
- for(let offset=0;offset*step<20;offset+=length+2){
+ for(let offset=0;offset*step<durationSeconds;offset+=length+2){
   let beat=offset;
   for(let i=0;i<notes.length;i+=2){
    note(notes[i]+12,beat,notes[i+1],.16);

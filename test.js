@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-const source=['questions','engine','game','music'].map(s=>fs.readFileSync('public/'+s+'.js','utf8')).join('\n');
+const source=['questions','engine','party','game','music'].map(s=>fs.readFileSync('public/'+s+'.js','utf8')).join('\n');
 let saved,handler;const store=new Map();
 const element={querySelectorAll:()=>[],style:{},append(){},animate(){}};
 const env=vm.createContext({
@@ -307,3 +307,44 @@ for(const standalone of [true,false]){
  assert.equal(match.used.length,standalone?0:75);
 }
 console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and history passed');
+
+{
+ const {defaultSettings,validSettings}=require('./public/engine');
+ const {decks}=require('./specials');
+ const cfg={...defaultSettings(),seconds:15,rounds:5,categories:[0],extras:Object.keys(decks),finale:false};
+ assert(validSettings(cfg));
+ for(const invalid of [{categories:[]},{categories:[0,0]},{seconds:0},{rounds:-1},{extras:['invalid']},{awards:1}]){
+  assert(!validSettings({...cfg,...invalid}));
+ }
+ const match=newMatch({...roster,settings:cfg});
+ const before=Date.now(),session=startQuiz(match,seats);
+ assert.equal(session.order.length,11);
+ assert.deepEqual(session.order.filter(Number.isInteger),[0,0,0,0,0]);
+ assert.equal(session.finalStart,11);
+ assert(session.participants.every(p=>p.deadline>=before+15000&&p.deadline<=Date.now()+15000));
+ for(const kind of cfg.extras){
+  assert.equal(session.order.filter(item=>item.kind===kind).length,2);
+  const game=newMatch(roster);
+  const quiz=startQuiz(game,seats,[],false,[],false,kind);
+  assert.equal(quiz.order.length,15);
+  while(quiz.phase!=='finished'){
+   const host=quizView(quiz,-1);
+   assert.equal(host.card.kind,kind);
+   assert(!host.card.answers&&!host.card.country&&!host.card.landmark&&!host.card.url);
+   for(const p of quiz.participants){
+    const phone=quizView(quiz,p.seat);
+    assert.deepEqual(phone.card,host.card);
+    assert.equal(phone.usedCards,undefined);
+    assert.equal(new Set(p.options).size,p.question.age===0?3:4);
+    playQuiz(game,quiz,p.seat,correct(p));
+   }
+   const reveal=quizView(quiz,-1);
+   if(kind==='world')assert(reveal.card.url&&reveal.card.landmark&&reveal.card.country===reveal.players[0].correct);
+   playQuiz(game,quiz,-1,'next');
+  }
+  assert.equal(new Set(quiz.usedCards).size,15);
+  assert(quizView(quiz,-1).players.every(p=>p.stats.hits===15&&p.stats.longest===15&&p.stats.byCategory[kind]===15));
+  assert.equal(startQuiz(game,seats,[],false,[],false,kind,quiz.usedCards),null);
+ }
+}
+console.log('Custom settings, all 45 special clues, history and awards passed');

@@ -1,7 +1,27 @@
 const cats=['Christmas','Film & TV','General knowledge','Picture round','UK news 2026','Music','Sport','Animals & nature','Science & tech','Weird & wonderful'];
 const icons=['🎅','🎬','🌍','🖼️','📰','🎵','⚽','🐘','🔬','🤪'], colours=['#fa5366','#bd86fa','#5cbafa','#50dba6','#ff9754','#ffe265','#fd9ac4','#9bd755','#67e8f9','#f5eee0'];
 const levels=['Junior · 7–9','Challenger · 10–13','Adult'];
-const questionMs=()=>20000;
+const roundNames={movies:'🎬 Movie Emoji Quiz',world:'🗺️ Where in the World?',links:'🔗 Only Connect'};
+const defaultSettings=()=>({seconds:20,rounds:20,categories:cats.map((_,i)=>i),extras:[],
+ finale:true,awards:true,sounds:true});
+function validSettings(s){
+ return !!s&&[10,15,20,30,45].includes(s.seconds)&&[5,10,15,20,30].includes(s.rounds)&&
+  Array.isArray(s.categories)&&s.categories.length>0&&new Set(s.categories).size===s.categories.length&&
+  s.categories.every(i=>Number.isInteger(i)&&i>=0&&i<cats.length)&&
+  Array.isArray(s.extras)&&new Set(s.extras).size===s.extras.length&&
+  s.extras.every(k=>typeof k==='string'&&Object.hasOwn(roundNames,k))&&
+  ['finale','awards','sounds'].every(k=>typeof s[k]==='boolean');
+}
+const questionMs=(age,settings)=>1000*(settings?.seconds??20);
+function tally(p,correct,elapsed,category){
+ const stats=p.stats??={attempts:0,hits:0,longest:0,fastest:null,byCategory:{}};
+ stats.attempts++;
+ if(!correct)return;
+ stats.hits++;
+ stats.longest=Math.max(stats.longest,p.streak);
+ if(elapsed!=null&&(stats.fastest==null||elapsed<stats.fastest))stats.fastest=elapsed;
+ stats.byCategory[category]=(stats.byCategory[category]||0)+1;
+}
 const tokens=['🎅','⛄','🦌','🐧','🧝','🍪','🐻‍❄️','🎁','🛷','🔔','🦊','🐰','🦉','🐿️','🐭','🐱','🐈'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -12,7 +32,7 @@ function newSide(members){
 function newMatch(draft,history=[]){
  const size=6/draft.mode;
  const players=draft.players.map((p,i)=>({token:p.token,age:p.age,name:p.name.trim()||'Player '+(i+1)}));
- return {target:draft.target,turn:0,used:[...new Set(history)],phase:'board',teams:Array.from({length:draft.mode},(_,i)=>newSide(players.slice(i*size,(i+1)*size)))};
+ return {settings:draft.settings??defaultSettings(),target:draft.target,turn:0,used:[...new Set(history)],phase:'board',teams:Array.from({length:draft.mode},(_,i)=>newSide(players.slice(i*size,(i+1)*size)))};
 }
 // Keep lobby order and team numbers, even when entire teams are absent.
 function joinedTeams(teams,connected){
@@ -31,6 +51,7 @@ function activeSeat(g){
 function engine(g,bank){
 const team=()=>g.teams[g.turn],player=()=>team().members[team().index];
 function remaining(c){
+ if(g.settings&&!g.settings.categories.includes(c))return [];
  const used=new Set(g.used);
  return bank[c].filter(q=>q.age===player().age&&!used.has(q.id));
 }
@@ -57,7 +78,7 @@ function ask(c){
  }
  const q=pick(remaining(c));
  g.used.push(q.id);
- g.q={...q,c,deadline:Date.now()+questionMs(q.age),options:shuffle(q.answers),selection:null};g.phase='quiz';
+ g.q={...q,c,deadline:Date.now()+questionMs(q.age,g.settings),options:shuffle(q.answers),selection:null};g.phase='quiz';
 }
 function rotate(){team().index=(team().index+1)%team().members.length}
 function final(){
@@ -87,6 +108,7 @@ function next(){
   g.q.selection='';
   g.q.timedOut=true;
   player().streak=0;
+  tally(player(),false,null,g.q.c);
   if(g.final)g.final.count++;
   return true;
  }
@@ -101,8 +123,9 @@ function next(){
    case 'final':final();break;
    case 'answer':{
     const q=g.q;q.selection=q.options[i];if(g.final)g.final.count++;
-    q.elapsed=Math.max(0,now-(q.deadline-questionMs(q.age)));
+    q.elapsed=Math.max(0,now-(q.deadline-questionMs(q.age,g.settings)));
     player().streak=q.selection===q.answers[0]?(player().streak||0)+1:0;
+    tally(player(),q.selection===q.answers[0],q.elapsed,q.c);
     if(q.selection===q.answers[0]){
      team().points++;if(g.final)g.final.hits++;else team().won.push(q.c);
     }
@@ -114,4 +137,4 @@ function next(){
  }
  return {move,expire,destinations,canSwap,allowed,player};
 }
-if(typeof module!=='undefined')module.exports={joinedTeams,activeSeat,newMatch,engine,tokens,pick,shuffle,questionMs};
+if(typeof module!=='undefined')module.exports={defaultSettings,validSettings,tally,joinedTeams,activeSeat,newMatch,engine,tokens,pick,shuffle,questionMs};

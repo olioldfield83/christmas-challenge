@@ -18,9 +18,29 @@ In team modes, pick seats on the desired teams. Empty teams drop out. If everyon
 
 Once play begins the line-up stays fixed. A disconnected player can reconnect in the same tab without losing their seat. New players can join in the lobby between games.
 
+## Game settings and awards
+
+Open **Game settings** during setup or in the phone lobby. The host browser remembers saved preferences.
+
+- Pick the categories to include. Board games need at least as many categories as the bauble target.
+- Choose 5, 10, 15, 20 or 30 regular questions. This also caps standalone quizzes. Games can be shorter when fresh questions run out.
+- In **Everyone answers**, each enabled extra round adds up to two clues. Santa’s Final Gamble adds up to five final questions. Turn these off for a fixed maximum length.
+- Toggle sleigh bells, applause, drumrolls and victory fanfares on the main screen. The device sound control also silences the timer and music.
+- Awards recognise fastest correct answer, accuracy, streaks and category specialists. Ties are shared. Awards do not change scores.
+
+## Three family quizzes
+
+In the phone lobby, play each quiz on its own or select it as an extra in **Game settings** for **Everyone answers**. Each has 15 clues. The main screen and phones share the clue. Juniors choose from three answers and everyone else gets four.
+
+- **Movie Emoji Quiz** asks players to identify a film from emoji.
+- **Where in the World?** asks for the country shown in a landmark photo. The reveal names the landmark and links to the [photo credits](PHOTO-CREDITS.md).
+- **Only Connect** asks what four clues have in common.
+
+The host browser remembers clues across both modes. Use **Game settings → Reset special round history** to replay an individual deck.
+
 ## Timed questions
 
-All ages have **20 seconds** per question. This applies to the board, grand final and Everyone answers. The progress bar counts down and the final five seconds tick on devices with sound enabled. Use **Sound off** on individual devices to avoid echoes.
+All ages have **20 seconds** per question by default. Choose 10, 15, 20, 30 or 45 seconds in Game settings. This applies to the board, grand final and Everyone answers. The progress bar counts down and the final five seconds tick on devices with sound enabled. Use **Sound off** on individual devices to avoid echoes.
 
 In Everyone answers, the host sees a countdown for each time limit still in play. Phones show the player’s own countdown. Results appear automatically once everyone has answered or timed out. A timeout scores zero and counts as a miss in the grand final. The host still starts the next round.
 
@@ -28,7 +48,7 @@ The server must receive answers before the deadline. Refreshing, disconnecting o
 
 ## Everyone answers
 
-Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. A full quiz has 20 regular trivia questions, up to two optional music clips, two optional Celebrity Eyes clues and five final questions. The board game bauble target does not affect quiz length.
+Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The default quiz has 20 regular trivia questions, up to two optional music clips, two optional Celebrity Eyes clues and five final questions. The board game bauble target does not affect quiz length.
 
 Everyone answers at once. Each age group receives its own question in the same category. Options are shuffled per phone. A tap locks in the first answer. The TV shows progress until all answers are in. The host can choose **Reveal early** to count outstanding answers as skips. Refresh the same tab to reconnect with a locked answer intact.
 
@@ -38,7 +58,7 @@ Regular answers score one point when correct, with no speed bonus. A team’s sc
 
 The final five trivia questions are worth two points each. If the question bank is running low, the game keeps at least one regular trivia question and uses up to five fresh questions for the finale. No suitable questions left means no finale.
 
-On the last question everyone sees the category first. Each player gets 20 seconds to tap a private wager from zero to five points, capped at their own score. The host sees who has locked in. Any missing wager defaults to zero. Once all wagers are in or time expires, everyone gets 20 seconds to answer.
+On the last question everyone sees the category first. Each player gets 20 seconds to tap a private wager from zero to five points, capped at their own score. The host sees who has locked in. Any missing wager defaults to zero. Once all wagers are in or time expires, the configured answer timer starts.
 
 - Correct answers earn two points plus the wager.
 - Wrong or missed answers lose only the wager. With a zero wager a correct answer still earns two points.
@@ -48,7 +68,7 @@ On the last question everyone sees the category first. Each player gets 20 secon
 
 Choose **Host with phones** and **Open phone lobby**, then **Celebrity Eyes** for a standalone quiz with ten photos. Everyone answers also includes up to two fresh eye clues by default. Untick the option in the lobby to skip them. The existing emoji questions and board game stay unchanged.
 
-Everyone sees the same eye detail on the host and phones. Pick the name within 20 seconds for one point. Juniors get three choices and other players get four. The answer reveal includes photo credits. The host browser remembers shown photos across both modes. **Reset picture history** makes them available again.
+Everyone sees the same eye detail on the host and phones. Pick the name before time runs out for one point. Juniors get three choices and other players get four. The answer reveal includes photo credits. The host browser remembers shown photos across both modes. **Game settings → Reset special round history → Celebrity Eyes** makes them available again.
 
 Portraits are bundled with the game. Only the eye area is displayed in the quiz, but anyone inspecting the underlying image files can see the source portraits. See [photo credits and licences](PHOTO-CREDITS.md).
 
@@ -57,8 +77,8 @@ Portraits are bundled with the game. Only the eye area is displayed in the quiz,
 Choose **Host with phones** and **Open phone lobby**. Turn on the host speakers, connect 2–6 players and choose **Name that tune** for a standalone music quiz. **Everyone answers** also adds up to two listening questions unless you untick the music option. Board games keep their existing text-based Music category.
 
 - The game includes eight traditional Christmas melodies played with synthesised bells. No files or music subscription are needed.
-- The host plays each tune for up to 20 seconds. Replay restarts the clip without extending the timer. The music stops on reveal. Phones show three choices for Juniors and four for other players. Standalone music rounds award one point per correct answer and have no wager.
-- Played titles are remembered separately from trivia questions on this browser. Choose **Reset music history** in the lobby to use them again.
+- The host plays each tune for the selected question duration. Replay restarts the clip without extending the timer. The music stops on reveal. Phones show three choices for Juniors and four for other players. Standalone music rounds award one point per correct answer and have no wager.
+- Played titles are remembered separately from trivia questions on this browser. Choose **Game settings → Reset special round history → Name that tune** in the lobby to use them again.
 
 ## Live leaderboard
 

@@ -204,3 +204,27 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
 .eyeClue{display:block;width:min(100%,420px);margin:12px auto;overflow:hidden;border-radius:16px;outline:2px solid var(--gold);background:#051a39;pointer-events:none;user-select:none}
 .photoCredit{font-size:.8rem;color:#dbe7f8;margin-bottom:12px}
 .photoCredit a{color:var(--gold)}
+
+.settingSummary,.settings p{font-size:.88rem;color:#dae7fb;margin:8px auto}
+[data-act="settings"]{margin-top:14px;padding:8px 16px;color:var(--gold)}
+.settings fieldset,.settings details{border:1px solid #ffffff40;padding:12px;margin:12px 0;border-radius:14px;text-align:left}
+.settings legend,.settings summary,.quizInvite h4{color:var(--gold);font-weight:700}
+.settings label{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:.92rem}
+.settings input{accent-color:#ffda88;width:19px;height:19px;flex:none}
+.settingGrid,.linkClue,.prizes>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.settingGrid select,.settings fieldset button,.settings details button{padding:7px 10px;margin:4px}
+.settings .actions{position:sticky;bottom:0;background:var(--navy);margin:0;padding:10px;border-radius:18px}
+#settingsError{color:#ffb9b9}
+.quizMenu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.quizMenu button{font-size:.95rem;padding:10px 13px}
+.quizInvite h4{margin:18px 0 10px}
+.movieClue{font-size:clamp(2rem,7vw,4rem);letter-spacing:.05em;margin:16px auto}
+.linkClue{max-width:580px;margin:16px auto;gap:8px}
+.linkClue b,.prizes>div>div{display:grid;place-content:center;background:#ffffff0c;padding:14px;border-radius:14px;border:1px solid #ffffff32;overflow-wrap:anywhere}
+.linkClue b{color:var(--gold);min-height:68px;background:linear-gradient(145deg,#224a72,#122942)}
+.worldClue{display:block;margin:12px auto;max-width:100%;height:min(28svh,240px);object-fit:contain;border-radius:12px}
+.prizes{margin:24px auto 14px}
+.prizes b{color:var(--gold)}
+.prizes strong{margin:4px 0}
+.prizes span{font-size:.84rem;color:#dae7fb}
+@media(max-width:540px){.prizes>div,.settingGrid{grid-template-columns:1fr}.settings .actions button{padding:10px}.settings label{padding:4px}.worldClue{height:min(23svh,170px)}.movieClue{font-size:clamp(1.4rem,7vw,2rem)}}

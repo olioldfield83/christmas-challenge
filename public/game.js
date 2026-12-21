@@ -66,8 +66,8 @@ for(let i=0;i<65;i++){
 }
 
 let countdown,clockOffset=0,lastTick;
-function timerBar(deadline,age,label='Time left'){
- return `<div class="countdown" role="timer" data-end="${deadline}" data-duration="${questionMs(age)}">
+function timerBar(deadline,age,label='Time left',duration=questionMs(age,g.settings)){
+ return `<div class="countdown" role="timer" data-end="${deadline}" data-duration="${duration}">
   <span>${label}</span><div><i></i></div><b></b></div>`;
 }
 function tick(){
@@ -117,7 +117,7 @@ function home(){
  main.innerHTML=`<section class="hero"><div class="kicker">✦ The Great ✦</div><h1>Christmas<br><em>Challenge</em></h1><div class="row">${g&&g.phase!=='win'?btn('resume','Resume game','primary')+btn('setup','New game'):btn('setup','Single screen')}</div><div class="actions">${btn('host','Host with phones','primary')}${btn('join','Join a room')}${btn('history','Question history')}</div></section>`;
 }
 function rules(){
- modal.innerHTML=`<h3>Beat the clock</h3><p>Everyone has 20 seconds. The final five seconds tick with sound on. Unanswered questions earn nothing and lose any wager. Results appear when everyone has answered or run out of time.</p><h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point in regular rounds. The leaderboard shows position changes, answer times and consecutive correct answers after each reveal. There’s no speed bonus. After up to ${cats.length*2} trivia questions, two music clips and two Celebrity Eyes clues, Santa’s Final Gamble adds up to five double-point questions. The highest average per team wins. On the last question you see the category first. Wager 0–5 of your own points in secret. A correct answer earns 2 plus your wager. A wrong or missed answer loses the wager. In Celebrity Eyes, identify the person from just their eyes. In Name that tune, listen to the host speakers and choose the song on your phone.</p><h3>Board game</h3><p>Only the 2–6 players connected at the start take part in phone games. Choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
+ modal.innerHTML=`<h3>Beat the clock</h3><p>The host sets the timer in Game settings. The default is 20 seconds. The final five seconds tick with sound on. Unanswered questions earn nothing and lose any wager. Results appear when everyone has answered or run out of time.</p><h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point in regular rounds. The leaderboard shows position changes, answer times and consecutive correct answers after each reveal. There’s no speed bonus. The host chooses categories, quiz length and optional extra rounds. Santa’s Final Gamble adds up to five double-point questions when enabled. In Movie Emoji Quiz, decode the film title. In Where in the World, identify the country. In Only Connect, find the link between four clues. The highest average per team wins. On the last question you see the category first. Wager 0–5 of your own points in secret. A correct answer earns 2 plus your wager. A wrong or missed answer loses the wager. In Celebrity Eyes, identify the person from just their eyes. In Name that tune, listen to the host speakers and choose the song on your phone.</p><h3>Board game</h3><p>Only the 2–6 players connected at the start take part in phone games. Choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
  <p>Roll the die and choose a glowing stop in either direction. If you land on a colour you own, choose any missing colour. A six gives free choice too.</p>
  <p>Get the answer right to earn that bauble. Each side can swap one regular question per game. Take turns whether you get it right or wrong.</p>
  <p>Collect your target number of different colours to go straight to the tree. Get three right out of five to win. Miss out and you can try the final again on your next turn.</p>${btn('close','Got it','primary')}`;
@@ -129,7 +129,7 @@ function setup(phones=false){
 }
 function form(){
  const options=(a,k)=>a.map(([v,t])=>btn(k+':'+v,t,draft[k]===v?'chosen':'')).join('');
- main.innerHTML=`<section class="card"><div class="kicker">Mobile edition · 3.1</div><h3>Who’s playing?</h3>
+ main.innerHTML=`<section class="card"><div class="kicker">Mobile edition · 3.2</div><h3>Who’s playing?</h3>
  <div class="row">${options([[6,'Individuals'],[3,draft.phones?'Pairs':'Three pairs'],[2,'Two teams']],'mode')}</div>
  <p>${draft.phones?'Only connected players take part. Open the lobby for 2–6 players.':'Tap a character to change it. Open the phone lobby to let everyone answer at once.'}</p>
  ${draft.phones?'<details><summary>Optional seat names, characters and ages</summary>':''}
@@ -138,12 +138,16 @@ function form(){
  <select aria-label="Player ${i+1} age group">${levels.map((l,j)=>`<option value="${j}" ${j===p.age?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}
  ${draft.phones?'</details>':''}
  <div class="choices">Play to ${options([[3,'3 baubles'],[4,'4 baubles'],[6,'6 baubles']],'target')}</div>
+ ${settingsButton()}
  <div class="actions">${btn('home','Back')}${draft.phones?'':btn('start','Play on one screen')}${btn('openphones','Open phone lobby →','primary')}</div></section>`;
 }
 function readForm(){
  document.querySelectorAll('.line').forEach((el,i)=>Object.assign(draft.players[i],{name:el.querySelector('input').value,age:+el.querySelector('select').value}));
 }
-function start(){g=newMatch(draft,rememberQuestions());chime(523,659,784);render()}
+function start(){
+ if(preferences.categories.length<draft.target){alert('Select at least '+draft.target+' categories for this board.');return}
+ g=newMatch({...draft,settings:preferences},rememberQuestions());festive('bells');render()
+}
 const team=()=>g.teams[g.turn],player=()=>team().members[team().index];
 const name=p=>p.token+' '+esc(p.name);
 const individuals=()=>g.teams.every(t=>t.members.length===1);
@@ -215,12 +219,13 @@ function quiz(){
 function win(){
  main.innerHTML=`<section class="card"><div class="picture">✨🎄✨</div><small>Christmas champions</small><h2>${team().members.map(name).join(' & ')}</h2><p>Three correct in the grand final!</p>
  ${g.teams.map((t,i)=>`<p>${label(t,i)} &nbsp; ${dots(t)} · ${t.points} correct</p>`).join('')}
+ ${awards()}
  ${btn('setup','Play again','primary')}</section>`;
 }
 function render(){
  if(g.phase==='quiz'&&g.q.selection===null){
   // Saved games from before timed questions have no deadline.
-  g.q.deadline??=Date.now()+questionMs(g.q.age);
+  g.q.deadline??=Date.now()+questionMs(g.q.age,g.settings);
   engine(g,questions).expire();
  }
  save();({board,quiz,win,empty})[g.phase]();
@@ -231,6 +236,7 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.act.split(':'),i=Number(v);
  // Unlock audio during a gesture, including when a phone joins a room.
  if(!muted&&(!audio||audio.state==='suspended'))chime();
+ if(settingsAction(b.dataset.act))return;
  if(typeof networkClick==='function'&&networkClick(b.dataset.act))return;
  switch(a){
  case 'home':home();break;
@@ -238,7 +244,7 @@ document.addEventListener('click',e=>{
  case 'resetHistory':resetHistory();break;
  case 'rules':rules();break;
  case 'close':modal.close();break;
- case 'sound':muted=!muted;b.textContent=muted?'Sound off':'Sound on';chime(784);break;
+ case 'sound':muted=!muted;if(muted)stopFestive();b.textContent=muted?'Sound off':'Sound on';chime(784);break;
  case 'full':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.();break;
  case 'setup':setup();break;
  case 'mode':case 'target':readForm();draft[a]=i;form();break;
@@ -256,7 +262,9 @@ document.addEventListener('click',e=>{
 });
 function effects(a){
  if(a==='roll'){chime(440,554);$('.die')?.animate([{transform:'rotate(-180deg) scale(.4)'},{transform:'rotate(0)'}],350)}
- if(a==='answer'){if(g.q.selection===g.q.answers[0])chime(659,784,988);else chime(392,330)}
- if(g.phase==='win')chime(523,659,784,1047,784,1047);
+ if(a==='answer'){if(g.q.selection===g.q.answers[0])festive('applause');else chime(392,330)}
+ if(g.phase==='win')festive('win');
+ else if(g.phase==='quiz'&&g.final&&g.q.selection===null)festive('roll');
+ else if(a==='begin')festive('bells');
 }
 home();
