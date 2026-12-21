@@ -1,10 +1,12 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const source=['questions','engine','game'].map(s=>fs.readFileSync('public/'+s+'.js','utf8')).join('\n');
-let saved,handler;
+let saved,handler;const store=new Map();
 const element={style:{},append(){},animate(){}};
 const env=vm.createContext({
  document:{querySelector:()=>element,createElement:()=>({style:{}}),addEventListener:(event,fn)=>handler=fn},
- localStorage:{getItem:()=>saved,setItem:(_,v)=>saved=v}
+ localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>{
+  store.set(k,v);if(k==='greatChristmas2026-v1')saved=v;
+ }}
 });
 const run=code=>vm.runInContext(code,env);
 const click=act=>handler({target:{closest:()=>({dataset:{act}})}});
@@ -50,3 +52,65 @@ for(const mode of [2,3,6]) for(const target of [3,4,6]){
  assert.equal(run('new Set(team().won).size'),target);
 }
 console.log('900 question records and all 9 game combinations passed');
+
+// Exhaust a complete mixed-age bank. Only revealed rounds consume history.
+const {newMatch,engine,tokens}=require('./public/engine');
+const {startQuiz,playQuiz}=require('./simultaneous');
+const bank=require('./public/questions');
+const roster={mode:3,target:3,players:tokens.slice(0,6).map((token,i)=>({token,name:String(i),age:i%3}))};
+const seats=roster.players.map(()=>({socket:true}));
+const asked=new Set();
+function completeQuiz(game,expected){
+ const quiz=startQuiz(game,seats);
+ assert.equal(quiz.order.length,expected);
+ for(let n=0;n<expected;n++){
+  assert.equal(quiz.phase,'open');
+  const ids=new Set(quiz.participants.map(p=>p.question.id));
+  assert.equal(ids.size,3);
+  for(const id of ids){
+   assert(!asked.has(id),'Asked twice: '+id);
+   asked.add(id);
+  }
+  assert.equal(game.used.length,asked.size);
+  playQuiz(game,quiz,-1,'reveal');
+  playQuiz(game,quiz,-1,'next');
+ }
+ assert.equal(quiz.phase,'finished');
+}
+for(let n=0;n<12;n++)completeQuiz(newMatch(roster,[...asked]),20);
+completeQuiz(newMatch(roster,[...asked]),10);
+assert.equal(asked.size,750);
+assert.equal(startQuiz(newMatch(roster,[...asked]),seats),null);
+const allAdults={...roster,players:roster.players.map(p=>({...p,age:2}))};
+const remaining=newMatch(allAdults,[...asked]);
+for(let n=0;n<8;n++){
+ const quiz=startQuiz(remaining,seats);
+ assert.equal(quiz.order.length,n===7?10:20);
+ while(quiz.phase==='open'){
+  const id=quiz.participants[0].question.id;
+  assert(!asked.has(id));asked.add(id);
+  playQuiz(remaining,quiz,-1,'reveal');playQuiz(remaining,quiz,-1,'next');
+ }
+}
+assert.equal(asked.size,900);
+assert.equal(startQuiz(remaining,seats),null);
+
+// A nearly exhausted board should reroute, block swaps and stop gracefully.
+const last=bank[4].find(q=>q.age===0);
+const game=newMatch(roster,[...asked].filter(id=>id!==last.id));
+const rules=engine(game,bank);
+game.roll=1;
+assert.deepEqual(rules.destinations(),[4]);
+assert(!rules.move('go:1'));
+assert(rules.move('go:4'));
+assert.equal(game.q.id,last.id);
+assert(!rules.move('swap'));
+assert(game.teams[0].swap);
+const exhausted=newMatch(roster,game.used);
+const emptyRules=engine(exhausted,bank);
+emptyRules.move('roll');
+assert.deepEqual(emptyRules.destinations(),[]);
+exhausted.teams[0].won=[1,2,3];
+assert(emptyRules.move('final'));
+assert.equal(exhausted.phase,'empty');
+console.log('All 900 questions used exactly once across games. Exhaustion checks passed.');

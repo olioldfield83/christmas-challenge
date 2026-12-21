@@ -20,14 +20,16 @@ const server=http.createServer((req,res)=>{
  res.writeHead(200,{'Content-Type':types[file],'Cache-Control':'no-cache'});
  fs.createReadStream(__dirname+'/public/'+file).pipe(res);
 });
-const io=new Server(server,{maxHttpBufferSize:8192,pingInterval:7000,pingTimeout:6500,
+const io=new Server(server,{maxHttpBufferSize:16384,pingInterval:7000,pingTimeout:6500,
  allowRequest(req,cb){
   try{cb(null,!req.headers.origin||new URL(req.headers.origin).host===req.headers.host)}
   catch{cb(null,false)}
  }});
 const rooms=new Map();
+const questionIds=new Set(bank.flat().map(q=>q.id));
 function valid(d){
- return d&&[2,3,6].includes(d.mode)&&[3,4,6].includes(d.target)&&
+ return d&&(d.history===undefined||(Array.isArray(d.history)&&d.history.length<=questionIds.size&&
+ d.history.every(id=>questionIds.has(id))))&&[2,3,6].includes(d.mode)&&[3,4,6].includes(d.target)&&
  Array.isArray(d.players)&&d.players.length===6&&d.players.every(p=>p&&
  typeof p.name==='string'&&p.name.length<=18&&tokens.includes(p.token)&&[0,1,2].includes(p.age))
  &&new Set(d.players.map(p=>p.token)).size===6;
@@ -35,6 +37,9 @@ function valid(d){
 function issue(){return randomBytes(24).toString('hex')}
 function update(r,action=''){
  const {used,...game}=r.game;
+ const rules=engine(r.game,bank);
+ game.choices=rules.destinations();
+ game.swapAvailable=rules.canSwap();
  if(game.q){
   const {id,answers,...q}=game.q;
   game.q={...q,answers:q.selection===null?[]:[answers[0]]};
@@ -43,7 +48,7 @@ function update(r,action=''){
  const status=r.seats.map(s=>!s?'open':s.socket?'online':'away');
  for(const [seat,m] of [r.host,...r.seats].entries()){
   if(!m?.socket)continue;
-  m.socket.emit('state',{game,quiz:quizView(r.quiz,seat-1),seat:seat-1,code:r.code,active,status,action,
+  m.socket.emit('state',{game,history:seat===0?used:undefined,quiz:quizView(r.quiz,seat-1),seat:seat-1,code:r.code,active,status,action,
    rev:r.rev,lobby:r.lobby,hostOnline:!!r.host.socket,locked:r.locked});
  }
 }
@@ -79,7 +84,7 @@ io.on('connection',socket=>{
  socket.on('create',d=>{
   if(socket.data.r||!valid(d)||rooms.size>=100)return warn('Cannot open this room. Check the setup.');
   let code;do{code=String(randomInt(1000,10000))}while(rooms.has(code));
-  const r={code,game:newMatch(d),seats:Array(6).fill(null),host:{token:issue()},lobby:true,rev:0,locked:false,last:Date.now()};
+  const r={code,game:newMatch(d,d.history),seats:Array(6).fill(null),host:{token:issue()},lobby:true,rev:0,locked:false,last:Date.now()};
   rooms.set(code,r);bind(socket,r,-1,r.host);
  });
  socket.on('qr',async (origin,manual)=>{
@@ -149,12 +154,14 @@ io.on('connection',socket=>{
   if(msg.rev!==r.rev)return update(r);
   if(host&&r.lobby&&a==='together'){
    r.quiz=startQuiz(r.game,r.seats);
-   if(!r.quiz)return warn('Connect at least two phones to play together.');
+   if(!r.quiz)return warn(r.seats.filter(s=>s?.socket).length<2
+    ?'Connect at least two phones to play together.'
+    :'No fresh rounds for these age groups. Close the room to review question history.');
    r.lobby=false;
   }
   else if(host&&r.lobby&&a==='begin')r.lobby=false;
   else if(host&&a==='again'&&r.game.phase==='win'){
-   r.game=newMatch({players:r.game.teams.flatMap(t=>t.members),mode:r.game.teams.length,target:r.game.target});
+   r.game=newMatch({players:r.game.teams.flatMap(t=>t.members),mode:r.game.teams.length,target:r.game.target},r.game.used);
   }else{
    const g=r.game,active=g.turn*g.teams[0].members.length+g.teams[g.turn].index;
    if(r.lobby||(!host&&(seat!==active||a==='next'||!r.host.socket)))return;

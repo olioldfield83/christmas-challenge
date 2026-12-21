@@ -25,6 +25,9 @@ async function together(host,phones){
   const rev=host.state.rev;
   assert.equal(host.state.quiz.total,20);
   const quiz=host.state.quiz;
+  assert.equal(host.state.history.length,1+3*n);
+  assert.equal(new Set(host.state.history).size,1+3*n);
+  assert.equal(phones[0].state.history,undefined);
   categories.push(quiz.category);
   assert(quiz.players.every(p=>!('title' in p)&&!('correct' in p)));
   const actions=phones.map((p,i)=>{
@@ -67,7 +70,7 @@ async function together(host,phones){
 async function test(){
  await once(proc.stdout,'data');
  const host=await client();
- host.emit('create',{mode:3,target:3,players:tokens.slice(0,6).map((token,i)=>({name:'Seat '+i,age:i%3,token}))});
+ host.emit('create',{history:['0-0'],mode:3,target:3,players:tokens.slice(0,6).map((token,i)=>({name:'Seat '+i,age:i%3,token}))});
  await until(()=>host.state);
  const code=host.state.code,phones=[];
  for(let seat=0;seat<6;seat++){
@@ -95,6 +98,8 @@ async function test(){
  phones[0].sendMove('roll');await until(()=>host.state.rev===base+2);
  host.sendMove(engine(host.state.game).allowed()[0]);
  await until(()=>phones[0].state.rev===base+3);
+ await until(()=>host.state.history.length===62);
+ assert.equal(new Set(host.state.history).size,62);
  const before=phones[0].state.game.q;
  assert.equal(before.age,0);assert.equal(before.options.length,3);assert.deepEqual(before.answers,[]);
  phones[0].disconnect();await until(()=>host.state.status[0]==='away');

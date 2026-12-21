@@ -137,3 +137,9 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
 .standing{display:flex;justify-content:space-between;gap:8px;margin:8px 0;text-align:left}
 .standing b{flex-shrink:0}
 .key p{margin:12px 0;line-height:1.35}
+
+.history{border-collapse:collapse;width:100%;font-size:clamp(.7rem,2vw,.95rem)}
+.history caption{color:var(--gold);font-weight:700}
+.history :is(th,td){border-bottom:1px solid #ffffff29;text-align:center;padding:5px 2px}
+.history th:first-child{text-align:left}
+#storageWarning{background:#752c23;color:white;padding:10px;text-align:center}
