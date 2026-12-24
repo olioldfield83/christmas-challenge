@@ -28,13 +28,17 @@ Open **Game settings** during setup or in the phone lobby. The host browser reme
 - Answer reveals are silent. Toggle sleigh bells, drumrolls and the victory fanfare with applause on the main screen. The device sound control also silences the timer and music.
 - Awards recognise fastest correct answer, accuracy, streaks and category specialists. Ties are shared. Awards do not change scores.
 
-## Three family quizzes
+## Seven family quizzes
 
-In the phone lobby, play each quiz on its own or select it as an extra in **Game settings** for **Everyone answers**. Each has 90 clues, giving 270 across the three quizzes. Choose 90 regular questions to play a full fresh deck. The main screen and phones share the clue. Juniors choose from three answers and everyone else gets four.
+In the phone lobby, play each quiz on its own or select it as an extra in **Game settings** for **Everyone answers**. There are 350 clues across seven quizzes. The first three have 90 each and the other four have 20 each. The main screen and phones share the clue. For multiple choice, Juniors choose from three answers and everyone else gets four.
 
 - **Movie Emoji Quiz** asks players to identify a film from emoji.
 - **Where in the World?** asks for the country shown in a landmark photo. The reveal names the landmark and links to the [photo credits](PHOTO-CREDITS.md).
 - **Only Connect** asks what four clues have in common.
+- **Guess the Year** asks when an event took place.
+- **Guess the Logo** shows a simplified brand symbol without its name.
+- **Who Am I?** gives three hints about a famous person.
+- **Closest Wins** takes one private whole-number guess per phone from 0 to 999999. Each player tied for the smallest absolute difference earns one point. Missed guesses never score. The host reveals all guesses and the answer together.
 
 The host browser remembers clues across both modes. Use **Game settings → Reset special round history** to replay an individual deck.
 

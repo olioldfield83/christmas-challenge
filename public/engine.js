@@ -1,7 +1,8 @@
 const cats=['Christmas','Film & TV','General knowledge','Picture round','UK news 2026','Music','Sport','Animals & nature','Science & tech','Weird & wonderful'];
 const icons=['🎅','🎬','🌍','🖼️','📰','🎵','⚽','🐘','🔬','🤪'], colours=['#fa5366','#bd86fa','#5cbafa','#50dba6','#ff9754','#ffe265','#fd9ac4','#9bd755','#67e8f9','#f5eee0'];
 const levels=['Junior · 7–9','Challenger · 10–13','Adult'];
-const roundNames={movies:'🎬 Movie Emoji Quiz',world:'🗺️ Where in the World?',links:'🔗 Only Connect'};
+const roundNames={movies:'🎬 Movie Emoji Quiz',world:'🗺️ Where in the World?',links:'🔗 Only Connect',
+ year:'📅 Guess the Year',logo:'🎨 Guess the Logo',who:'🕵️ Who Am I?',closest:'🎯 Closest Wins'};
 const defaultSettings=()=>({seconds:20,rounds:20,categories:cats.map((_,i)=>i),extras:[],
  smudge:false,finale:true,awards:true,sounds:true});
 function validSettings(s){

@@ -247,3 +247,11 @@ body:has(.mischief):before{filter:brightness(.32)}
  .smudgeCat{animation:prowl .65s ease-out}
  @keyframes prowl{from{opacity:0;transform:translateY(15px) scale(.86) rotate(-6deg)}to{opacity:1;transform:none}}
 }
+
+.brandClue{display:block;margin:12px auto;width:min(100%,30vh,280px);background:white;border-radius:18px}
+.identityClue{display:inline-block;text-align:left;margin:8px auto;padding-left:1.6em;line-height:1.45}
+.identityClue li::marker,.estimates{color:#ffdd8c;font-weight:bold}
+.numberClue{font-size:clamp(1.1rem,2.4vw,1.6rem);font-weight:650;max-width:38ch;margin:12px auto}
+.estimate{display:grid;gap:12px;margin:16px auto;max-width:22rem}
+.estimate input{text-align:center;font-size:1.4rem;min-width:0;width:100%}
+.estimates{display:flex;justify-content:center;gap:6px 16px;flex-wrap:wrap;margin:8px auto}

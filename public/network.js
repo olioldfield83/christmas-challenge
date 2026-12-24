@@ -223,7 +223,8 @@ function standings(quiz){
     return who+'Wager '+p.wager+' · '+outcome+(individual?'':' · '+p.points+' pts');
    }
    if(final)return individual?'':who+p.points+' pts';
-   const result=p.timedOut?'Time’s up':!p.locked?'Skipped':p.earned>0?'✓ Correct':'Incorrect';
+   const result=p.timedOut?'Time’s up':!p.locked?'Skipped':
+    quiz.card?.kind==='closest'?(p.earned?'✓ Closest':'Off by '+Math.abs(p.chosen-Number(p.correct))):p.earned>0?'✓ Correct':'Incorrect';
    const present=p.value?' · 🎁 '+(p.gift+1)+' worth '+p.value:'';
    return who+result+present+responseStats(p.elapsed,p.streak);
   }).join('<br>');
@@ -305,9 +306,10 @@ function drawQuiz(host){
  const stage=quiz.finalRound?`🎅 Santa’s Final Gamble · ${quiz.finalRound} of ${quiz.finalCount} · Double points`:
   `${mode} · Round ${quiz.round} of ${quiz.total-quiz.finalCount}`;
  const heading=`<small>${stage}</small>${trickBanner(quiz,mine)}
- <h3>${quiz.card?{movies:'🎬 Which film is this?',world:'🗺️ Which country is this?',links:'🔗 What connects these clues?'}[quiz.card.kind]:quiz.eye?'👀 Whose eyes are these?':quiz.music?'🎵 Name that tune':icons[quiz.category]+' '+cats[quiz.category]}</h3>`;
+ <h3>${quiz.card?esc(quiz.card.prompt):quiz.eye?'👀 Whose eyes are these?':quiz.music?'🎵 Name that tune':icons[quiz.category]+' '+cats[quiz.category]}</h3>`;
  const progress=`<p class="progress">${locked} of ${total} locked in</p>`;
  let body;
+ const estimating=quiz.card?.kind==='closest';
  const normalEnd=quiz.total-quiz.finalCount;
  const nextLabel=quiz.last?'Reveal podium →':quiz.round===quiz.total?'Final scores →':
   quiz.round===quiz.total-1&&quiz.finalCount?'Place wagers →':quiz.round===normalEnd?'Santa’s Final Gamble →':'Next round →';
@@ -325,7 +327,9 @@ function drawQuiz(host){
    return `<div class="playerStatus"><b>${name(person)}</b><div>${individuals()?'':teamName(p.side)+' · '}${status} · ${p.points} pts</div></div>`;
   }).join(''):'';
   const visual=quiz.card?specialClue(quiz.card):eyeClue(quiz.eye);
-  const key=visual?visual+'<p><strong>'+esc(quiz.players[0].correct||'')+'</strong></p>':[...new Map(quiz.players.map(p=>[people[p.seat].age,p])).entries()]
+  const guesses=estimating&&!open?'<div class="estimates">'+quiz.players.map(p=>
+   '<div>'+name(people[p.seat])+' · '+(p.chosen??'No guess')+(p.earned?' 🏆':'')+'</div>').join('')+'</div>':'';
+  const key=visual?visual+'<p><strong>'+esc(quiz.players[0].correct||'')+'</strong></p>'+guesses:[...new Map(quiz.players.map(p=>[people[p.seat].age,p])).entries()]
    .slice(0,quiz.music?1:undefined).map(([age,p])=>`<p>${quiz.music?'':'<b>'+levels[age]+'</b> · '}${p.picture||''} ${p.title}<br><strong>${esc(p.correct)}</strong></p>`).join('');
   const timers=new Map();
   if(open)for(const p of quiz.players){
@@ -339,15 +343,17 @@ function drawQuiz(host){
  }else{
   const prompt=quiz.card?specialClue(quiz.card):quiz.eye?eyeClue(quiz.eye):`${mine.picture?'<div class="picture">'+mine.picture+'</div>':''}<h3>${mine.title}</h3>`;
   const answers=mine.options.map((v,i)=>btn('submit:'+i,esc(v))).join('');
-  const result=mine.timedOut?'Time’s up':!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +'+mine.earned:'Incorrect';
+  const result=estimating?(mine.earned?'Closest! +1':mine.chosen==null?'No guess':'Off by '+Math.abs(mine.chosen-Number(mine.correct))):mine.timedOut?'Time’s up':!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +'+mine.earned:'Incorrect';
   body=heading+`<p>${name(people[mine.seat])} · ${mine.points} ${mine.points===1?'pt':'pts'}${quiz.last?' · Wager '+mine.wager:''}</p>`+prompt;
   if(quiz.phase==='results'){
    body+=`<div class="result">${result}${mine.earned<0&&!quiz.last?' · '+mine.earned+' pts':''}</div><p>Your answer · ${esc(mine.chosen??'Skipped')}<br>Correct answer · ${esc(mine.correct)}</p>${quiz.last?'<p>Watch the host screen for the podium…</p>':standings(quiz)}`;
   }else if(mine.timedOut){
    body+='<div class="result">Time’s up!</div><p>Waiting for the other players…</p>';
   }else if(mine.locked){
-   body+=`<div class="result">✓ Answer locked</div><p>${esc(mine.options[mine.answer])}</p>${progress}`;
-  }else body+=timerBar(mine.deadline,people[mine.seat].age,'Time left',quiz.duration)+`<p>Tap once to lock in your answer.</p><div class="grid">${answers}</div>`;
+   body+=`<div class="result">✓ Answer locked</div><p>${esc(estimating?mine.answer:mine.options[mine.answer])}</p>${progress}`;
+  }else body+=timerBar(mine.deadline,people[mine.seat].age,'Time left',quiz.duration)+(estimating?
+    '<div class="estimate"><label for="guess">Nearest wins a point. Ties share the win.</label><input id="guess" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Whole number">'+btn('lockGuess','Lock in guess','primary')+'</div>':
+    `<p>Tap once to lock in your answer.</p><div class="grid">${answers}</div>`);
   if(!room.hostOnline)body+='<p>Host reconnecting…</p>';
  }
  main.innerHTML=`<section class="card ${quiz.phase==='smudge'?'mischief':''} ${host?'quizHost '+quiz.phase:'remote'}">${body}</section>`;
@@ -384,6 +390,12 @@ function networkClick(action){
   if(action==='home'||action==='manage'){if(room.seat===-1){panel=true;drawRoom()}return true}
   if(action==='wifi'){
    socket.emit('qr',location.origin,$('#wifi').value.trim());return true;
+  }
+  if(action==='lockGuess'){
+   const value=$('#guess').value.trim();
+   if(!/^[0-9]{1,6}$/.test(value)){notice('Enter a whole number from 0 to 999999.');return true}
+   notice('');
+   action='guess:'+value;
   }
   if(action==='address'){linkIndex=(linkIndex+1)%links.length;lobby();return true}
   if(action==='backgame'){panel=false;drawRoom();return true}

@@ -145,14 +145,14 @@ function openRound(game,quiz){
  for(const player of quiz.participants){
   const age=people[player.seat].age;
   if(!byAge.has(age)){
-   const question=card?{age,picture:'',title:{movies:'Which film is this?',world:'Which country is this?',links:'What connects these four clues?'}[card.kind],
+   const question=card?{age,picture:'',title:specialView(card,false).prompt,
     answers:[card.answers[0],...choices.slice(0,age===0?2:3)]}:shared?{age,title:portrait?'Whose eyes are these?':'Which song is playing?',picture:'',
     answers:[shared.title,...alternatives.slice(0,age===0?2:3)]}:pick(bank[category].filter(q=>q.age===age&&!game.used.includes(q.id)));
    byAge.set(age,question);
    if(!shared&&!card)game.used.push(question.id);
   }
   player.question=byAge.get(age);
-  player.options=shuffle(player.question.answers);
+  player.options=card?.kind==='closest'?[]:shuffle(player.question.answers);
   player.answer=null;
   player.elapsed=null;
   player.deadline=start+quiz.duration;
@@ -188,8 +188,11 @@ function trickPoints(quiz,p,correct){
 function reveal(quiz){
  quiz.phase='results';
  if(quiz.trick?.kind==='together')quiz.trick.bonus=quiz.participants.every(isCorrect);
+ const closest=quiz.order[quiz.index].kind==='closest';
+ const distance=p=>p.answer===null?Infinity:Math.abs(p.answer-Number(p.question.answers[0]));
+ const best=closest?Math.min(...quiz.participants.map(distance)):null;
  for(const p of quiz.participants){
-  const correct=isCorrect(p);
+  const correct=closest?p.answer!==null&&distance(p)===best:isCorrect(p);
   const stake=p.wager??0;
   const value=quiz.index>=quiz.finalStart?2:1;
   p.earned=quiz.trick?trickPoints(quiz,p,correct):correct?value+stake:0-stake;
@@ -238,10 +241,16 @@ function playQuiz(game,quiz,seat,action){
    return 'advance';
   }
   const player=quiz.participants.find(p=>p.seat===seat);
-  if(!player||!pending(player)||!/^submit:[0-3]$/.test(action))return expired;
-  const index=Number(action.at(-1));
-  if(index>=player.options.length)return expired;
-  player.answer=index;
+  if(!player||!pending(player))return expired;
+  if(quiz.order[quiz.index].kind==='closest'){
+   if(!/^guess:[0-9]{1,6}$/.test(action))return expired;
+   player.answer=Number(action.slice(6));
+  }else{
+   if(!/^submit:[0-3]$/.test(action))return expired;
+   const index=Number(action.at(-1));
+   if(index>=player.options.length)return expired;
+   player.answer=index;
+  }
   player.elapsed=Math.max(0,now-(player.deadline-quiz.duration));
   if(quiz.participants.some(pending))return 'locked';
   reveal(quiz);
@@ -289,7 +298,7 @@ function quizView(quiz,seat){
    row.earned=p.earned;
    row.streak=p.streak;
    row.elapsed=p.elapsed;
-   row.chosen=p.options[p.answer]??null;
+   row.chosen=quiz.order[quiz.index].kind==='closest'?p.answer:(p.options[p.answer]??null);
   }
   if(visible||p.seat===seat){
    row.title=p.question.title;

@@ -318,25 +318,27 @@ console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and h
  }
  const match=newMatch({...roster,settings:cfg});
  const before=Date.now(),session=startQuiz(match,seats);
- assert.equal(session.order.length,11);
+ assert.equal(session.order.length,19);
  assert.deepEqual(session.order.filter(Number.isInteger),[0,0,0,0,0]);
- assert.equal(session.finalStart,11);
+ assert.equal(session.finalStart,19);
  assert(session.participants.every(p=>p.deadline>=before+15000&&p.deadline<=Date.now()+15000));
  for(const kind of cfg.extras){
   assert.equal(session.order.filter(item=>item.kind===kind).length,2);
   const cards=decks[kind];
-  assert.equal(new Set(cards.map(c=>JSON.stringify(c.clue??c.image))).size,90);
+  const size=['movies','links','world'].includes(kind)?90:20;
+  assert.equal(cards.length,size);
+  assert.equal(new Set(cards.map(c=>JSON.stringify(c.clue??c.image))).size,size);
   assert(cards.every((c,i)=>c.id===kind+'-'+i&&new Set(c.answers).size===c.answers.length));
   if(kind==='links')assert(cards.every(c=>c.clue.length===4));
   if(kind==='world')assert(cards.every(c=>fs.existsSync('public/world/'+c.image+'.jpg')));
   const game=newMatch({...roster,settings:{...defaultSettings(),rounds:90}});
   assert(validSettings(game.settings));
-  const oldIds=cards.slice(0,45).map(c=>c.id);
+  const oldIds=cards.slice(0,size/2).map(c=>c.id);
   const fresh=startQuiz(game,seats,[],false,[],false,kind,oldIds);
-  assert.equal(fresh.order.length,45);
+  assert.equal(fresh.order.length,size/2);
   assert(fresh.order.every(c=>!oldIds.includes(c.id)));
   const quiz=startQuiz(game,seats,[],false,[],false,kind);
-  assert.equal(quiz.order.length,90);
+  assert.equal(quiz.order.length,size);
   while(quiz.phase!=='finished'){
    const host=quizView(quiz,-1);
    assert.equal(host.card.kind,kind);
@@ -345,6 +347,11 @@ console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and h
     const phone=quizView(quiz,p.seat);
     assert.deepEqual(phone.card,host.card);
     assert.equal(phone.usedCards,undefined);
+    if(kind==='closest'){
+     assert.deepEqual(p.options,[]);
+     playQuiz(game,quiz,p.seat,'guess:'+p.question.answers[0]);
+     continue;
+    }
     assert.equal(new Set(p.options).size,p.question.age===0?3:4);
     playQuiz(game,quiz,p.seat,correct(p));
    }
@@ -352,15 +359,15 @@ console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and h
    if(kind==='world')assert(reveal.card.url&&reveal.card.landmark&&reveal.card.country===reveal.players[0].correct);
    playQuiz(game,quiz,-1,'next');
   }
-  assert.equal(new Set(quiz.usedCards).size,90);
-  assert(quizView(quiz,-1).players.every(p=>p.stats.hits===90&&p.stats.longest===90&&p.stats.byCategory[kind]===90));
+  assert.equal(new Set(quiz.usedCards).size,size);
+  assert(quizView(quiz,-1).players.every(p=>p.stats.hits===size&&p.stats.longest===size&&p.stats.byCategory[kind]===size));
   run('saveCards([...usedCards(),...'+JSON.stringify(quiz.usedCards)+'])');
   assert.equal(startQuiz(game,seats,[],false,[],false,kind,quiz.usedCards),null);
  }
- assert.equal(run('new Set(usedCards()).size'),270);
+ assert.equal(run('new Set(usedCards()).size'),350);
  assert.equal(startQuiz(match,seats,[],false,[],false,null,run('usedCards()')).order.length,5);
 }
-console.log('Custom settings, all 270 special clues, history and awards passed');
+console.log('Custom settings, all 350 special clues, history and awards passed');
 
 // A reveal should never play a cue, even on the final question.
 {
@@ -505,4 +512,38 @@ console.log('Silent answer reveals, music and celebration cues passed');
   skipRound(game,q);
   assert.equal(q.phase,'finished');
  }
+}
+
+// Numeric answers are private, immutable and scored by distance, including ties.
+{
+ const game=newMatch(roster);
+ const q=startQuiz(game,seats,[],false,[],false,'closest');
+ const target=Number(q.order[0].answers[0]);
+ const play=(seat,action)=>playQuiz(game,q,seat,action);
+ for(const action of ['submit:0','guess:','guess:-1','guess:NaN','guess:1.5','guess:1000000']){
+  assert.equal(play(0,action),undefined);
+ }
+ assert.equal(play(-1,'guess:5'),undefined);
+ assert.equal(play(0,'guess:0'),'locked');
+ assert.equal(play(0,'guess:'+target),undefined);
+ assert.equal(quizView(q,0).players[0].answer,0);
+ for(const seat of [-1,1]){
+  const row=quizView(q,seat).players[0];
+  assert(row.locked&&row.answer===undefined&&row.chosen===undefined&&row.correct===undefined);
+ }
+ play(1,'guess:'+(target-1));
+ play(2,'guess:'+(target+1));
+ expireQuiz(q,q.participants[0].deadline,game);
+ const results=quizView(q,-1).players;
+ assert.deepEqual(results.map(p=>p.earned),[0,1,1,0,0,0]);
+ assert.deepEqual(results.map(p=>p.chosen),[0,target-1,target+1,null,null,null]);
+ play(-1,'next');
+ play(-1,'reveal');
+ assert(q.participants.every(p=>!p.earned));
+ play(-1,'next');
+ play(2,'guess:0');
+ play(-1,'reveal');
+ assert.deepEqual(q.participants.map(p=>p.earned),[0,0,1,0,0,0]);
+ assert.equal(run('symbols.length'),require('./specials').decks.logo.length);
+ assert(run("!validCardId('year-20')&&!validCardId('closest-90')"));
 }
