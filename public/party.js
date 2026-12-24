@@ -5,14 +5,32 @@ try{
  const savedSettings=JSON.parse(localStorage.getItem(partyKey));
  if(validSettings(savedSettings))preferences=savedSettings;
 }catch{}
-function usedCards(){
+// Keep rematches working in this tab even when browser storage is blocked.
+const specialMemory=new Map();
+function readSpecial(key){
+ if(specialMemory.has(key))return specialMemory.get(key);
  try{
-  const ids=JSON.parse(localStorage.getItem(cardKey)||'[]');
-  return Array.isArray(ids)?ids.filter(id=>/^(movies|world|links)-([0-9]|[1-3][0-9]|4[0-4])$/.test(id)):[];
- }catch{return []}
+  const raw=localStorage.getItem(key);
+  if(raw!==null){
+   const ids=JSON.parse(raw);
+   if(Array.isArray(ids))return ids;
+  }
+ }catch{storageWarning()}
+ return [];
+}
+function saveSpecial(key,ids){
+ const unique=[...new Set(ids)];
+ try{
+  localStorage.setItem(key,JSON.stringify(unique));
+  specialMemory.delete(key);
+ }catch{specialMemory.set(key,unique);storageWarning()}
+}
+const validCardId=id=>typeof id==='string'&&/^(movies|world|links)-([0-9]|[1-3][0-9]|4[0-4])$/.test(id);
+function usedCards(){
+ return readSpecial(cardKey).filter(validCardId);
 }
 function saveCards(ids){
- try{localStorage.setItem(cardKey,JSON.stringify([...new Set(ids)]))}catch{storageWarning()}
+ saveSpecial(cardKey,ids);
 }
 let includeEyes=preferences.includeEyes??true,includeMusic=preferences.includeMusic??true;
 function settingsButton(){
@@ -52,6 +70,7 @@ function settingsAction(action){
  if(action.startsWith('clearDeck:')){
   const k=action.split(':')[1];
   if(confirm('Make all clues in '+roundNames[k]+' available again?')){
+   resetRoomDeck(k);
    saveCards(usedCards().filter(id=>!id.startsWith(k+'-')));
    modal.querySelector('[data-act="clearDeck:'+k+'"]').textContent=roundNames[k]+' · 0 played';
   }
@@ -59,7 +78,8 @@ function settingsAction(action){
  }
  if(action==='resetEyes'||action==='resetSongs'){
   if(confirm('Make all clues in this round available again?')){
-   try{localStorage.removeItem(action==='resetEyes'?eyeKey:musicKey)}catch{storageWarning()}
+   resetRoomDeck(action==='resetEyes'?'eyes':'music');
+   saveSpecial(action==='resetEyes'?eyeKey:musicKey,[]);
    modal.querySelector('[data-act="'+action+'"]').textContent='History reset';
   }
   return true;

@@ -103,7 +103,8 @@ There are 900 questions across ten categories, each with 25 Junior, 25 Challenge
 
 ### Avoiding repeats
 
-- Host from the same browser profile and address each time. Game modes share a list of asked question IDs in the host’s local storage. Restarting the server does not clear it. Use one host tab at a time. A different device, browser profile, port or site (including a move from localhost to Render) starts with separate history.
+- Host from the same browser profile and address each time. Game modes share a list of asked question IDs in the host’s local storage. Restarting the server does not clear it. Use one host tab at a time. The lobby also keeps played clues for rematches and checks for newer browser history before starting each game. If storage is blocked, keep the tab open. Closing it can lose the history.
+- Moving from localhost to Render or changing devices? On the old host, open **Question history → Download history**. On the new host, choose **Question history → Import history** and select the JSON file. This combines played trivia, special clues, photos and tunes without copying player details. Each site needs the updated game. History does not automatically sync between devices.
 - Questions count when drawn, including swaps, early reveals and grand finals. Resuming a live question shows it again without drawing another. Everyone in the same age group sees the same question in a simultaneous round. Players joining on their phones do not need their own history.
 - A board roll that hits an exhausted category offers other fresh destinations. A swap is unavailable if it would repeat a question. The final can switch categories. The game stops when no eligible question remains.
 - Everyone answers uses other available categories and may shorten the quiz. When there are no fresh rounds for all participating ages, the host gets a message instead of recycled questions.
@@ -117,7 +118,7 @@ Three pairs is the default. Players 2 and 4 are set to the younger and older chi
 ## Development and future hosting
 
 - public/engine.js runs the same game rules locally and on the server. public/game.js draws the host board. public/network.js handles the lobby, reconnection and phone UI. server.js coordinates rooms and generates QR codes locally.
-- public/questions.js holds the question pack. Each category has three separate age blocks (25 Junior, 25 Challenger and 40 Adult). The first answer is correct before shuffling. A ~ separates a picture clue from the prompt. Use trusted content only. Questions cycle after a pool is exhausted.
+- public/questions.js holds the question pack. Each category has three separate age blocks (25 Junior, 25 Challenger and 40 Adult). The first answer is correct before shuffling. A ~ separates a picture clue from the prompt. Use trusted content only. Exhausted pools stay unavailable until the host resets their history.
 - Run `npm test` for the nine game configurations and live Socket.IO checks on port 3187. Set TEST_PORT if necessary.
 - For Render use a **Web Service** with a single Node instance. Use the folder containing package.json as the root. Build with `npm ci && npm run build` and start with `npm start`. Visit the hosted HTTPS address to create the room. Use the same address on phones. A restart or new deployment clears active rooms. This project has not been deployed.
 

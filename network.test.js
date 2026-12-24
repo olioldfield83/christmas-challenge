@@ -154,6 +154,47 @@ async function variableRosters(){
  }
  console.log('Connected-only rosters, sparse seats, uneven teams, turn rotation and reconnects passed');
 }
+async function replay(){
+ const host=await client();
+ const players=tokens.slice(0,6).map((token,i)=>({name:'Test '+i,age:0,token}));
+ host.emit('create',{mode:6,target:3,players});
+ await until(()=>host.state);
+ for(const seat of [0,1]){
+  const phone=await client();
+  phone.emit('claim',{code:host.state.code,seat,...players[seat]});
+  await until(()=>phone.state);
+ }
+ const settings={...require('./public/engine').defaultSettings(),rounds:5,categories:[0],finale:false};
+ const start=(action,extra={})=>host.emit('command',{action,settings,rev:host.state.rev,...extra});
+ const finish=async()=>{
+  host.sendMove('reveal');await until(()=>host.state.quiz.phase==='results');
+  host.sendMove('next');await until(()=>host.state.quiz.phase==='finished');
+  host.sendMove('lobby');await until(()=>host.state.lobby);
+ };
+ const cards=require('./specials').decks.movies.map(c=>c.id);
+ const bank=require('./public/questions')[0].filter(q=>q.age===0).map(q=>q.id);
+ for(const [action,extra] of [
+  ['together',{history:bank.slice(1)}],['movies',{usedCards:cards.slice(1)}],
+  ['eyes',{seenEyes:require('./eyes').slice(1).map((_,i)=>i+1)}],
+  ['music',{heard:require('./public/music').map((_,i)=>i>0)}]
+ ]){
+  start(action,extra);await until(()=>host.state.quiz?.phase==='open');
+  assert.equal(host.state.quiz.total,1);
+  if(action==='together')assert.equal(host.state.history.at(-1),bank[0]);
+  await finish();
+  const warning=once(host,'notice');
+  // Even if the host loses all browser history, the room still knows the full set.
+  start(action);
+  assert.match((await warning)[0],/No fresh|have been played/);
+  assert(host.state.lobby);
+ }
+ host.sendMove('resetDeck:movies');
+ start('movies',{usedCards:cards.slice(1)});
+ await until(()=>host.state.quiz?.phase==='open');
+ assert.deepEqual(host.state.quiz.usedCards,[cards[0]]);
+ host.sendMove('end');
+ console.log('Stale rematch history, exhausted rounds and explicit reset passed');
+}
 async function test(){
  await once(proc.stdout,'data');
  const host=await client();
@@ -206,6 +247,7 @@ async function test(){
  assert.equal(host.state.status[0],'online');
  const closed=once(phones[2],'ended');host.sendMove('end');await closed;
  await variableRosters();
+ await replay();
  console.log('Six clients, seat ownership, reconnection, duplicate input, host controls and room lock passed');
 }
 const timer=setTimeout(()=>{proc.kill();process.exit(1)},45000);

@@ -388,3 +388,38 @@ console.log('Custom settings, all 135 special clues, history and awards passed')
  assert.deepEqual(cues,['bells','music','roll','win','win']);
 }
 console.log('Silent answer reveals, music and celebration cues passed');
+
+// A new host loads only played IDs, even when the original tab has gone.
+{
+ const titles=new Set(require('./specials').decks.movies.map(c=>c.answers[0]));
+ assert(!require('./public/questions').flat().some(q=>q.picture&&titles.has(q.answers[0])));
+ function browser(memory){
+  const context=vm.createContext({...env,localStorage:memory,io:undefined});
+  const evaluate=code=>vm.runInContext(code,context);
+  evaluate(source+'\n'+fs.readFileSync('public/network.js','utf8'));
+  return evaluate;
+ }
+ function storage(){
+  const items=new Map();
+  return {getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v)};
+ }
+ const original=storage();
+ original.setItem('christmas-asked-v1','["3-16","0-0"]');
+ const first=browser(original);
+ assert.deepEqual([...first('usedCards()')],['movies-9']);
+ first("saveCards([]);rememberQuestions(['3-15']);rememberEyes([3]);rememberSongs([songTitles[0]]);saveCards(['world-44'])");
+ const backup=browser(original)('JSON.stringify(historyBackup())');
+ const target=storage(),second=browser(target);
+ second("rememberQuestions(['0-2']);saveCards(['links-4'])");
+ assert(second('mergeHistory('+backup+')'));
+ assert(!second('mergeHistory({...historyBackup(),cards:["world-999"],questions:["0-1"]})'));
+ const reopened=browser(target);
+ assert.deepEqual([...reopened('rememberQuestions()')].sort(),['0-0','0-2','3-15','3-16']);
+ assert.deepEqual([...reopened('usedCards()')],['links-4','world-44']);
+ assert.deepEqual([...reopened('seenEyes()')],[3]);
+ assert(reopened('playlist()[0].used'));
+ const blocked=browser({getItem(){throw Error()},setItem(){throw Error()}});
+ blocked("saveCards(['movies-0']);rememberEyes([1]);rememberSongs([songTitles[3]])");
+ assert(blocked("usedCards()[0]==='movies-0'&&seenEyes()[0]===1&&playlist()[3].used"));
+ console.log('History migration, reload, cross-host import and blocked storage passed');
+}

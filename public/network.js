@@ -8,16 +8,29 @@ const banner=document.createElement('aside');
 $('header').after(banner);
 const eyeKey='christmas-eyes-v1';
 
+function resetRoomDeck(deck){
+ if(room?.lobby&&room.seat===-1)socket.emit('command',{action:'resetDeck:'+deck,rev:room.rev});
+}
 function seenEyes(){
- try{
-  const saved=JSON.parse(localStorage.getItem(eyeKey)||'[]');
-  return Array.isArray(saved)?saved.filter(Number.isInteger):[];
- }catch{return []}
+ return readSpecial(eyeKey).filter(Number.isInteger);
 }
 function rememberEyes(ids){
- try{localStorage.setItem(eyeKey,JSON.stringify([...new Set([...seenEyes(),...ids])]))}
- catch{storageWarning()}
+ saveSpecial(eyeKey,[...seenEyes(),...ids]);
 }
+// Older Picture round clues also appeared in Movie Emoji Quiz. Carry them
+// over once, before the replacement pictures can be drawn with the same IDs.
+function migratePictureHistory(){
+ const marker='christmas-picture-history-v2';
+ try{if(localStorage.getItem(marker))return}catch{storageWarning()}
+ const legacy={'3-4':1,'3-15':0,'3-16':9,'3-21':3,'3-22':19,'3-26':10,
+  '3-1-21':6,'3-36':5,'3-2-29':25,'3-2-36':34,'3-2-39':32};
+ const movies=[...seen].filter(id=>Object.hasOwn(legacy,id)).map(id=>'movies-'+legacy[id]);
+ if(movies.length)saveCards([...usedCards(),...movies]);
+ if(!specialMemory.has(cardKey)){
+  try{localStorage.setItem(marker,'1')}catch{storageWarning()}
+ }
+}
+migratePictureHistory();
 function eyeClue(eye){
  if(!eye)return '';
  const license='CC '+(eye.license||'').replace('/',' ').toUpperCase();
@@ -343,7 +356,7 @@ function networkClick(action){
    if(tracks.some(t=>!t.used)&&(muted||!audio)){
     notice('Turn sound on for music or untick the music option for Everyone answers.');return true;
    }
-   socket.emit('command',{action,rev:room.rev,settings:preferences,usedCards:usedCards(),seenEyes:seenEyes(),includeEyes,heard:tracks.map(t=>t.used)});return true;
+   socket.emit('command',{action,rev:room.rev,settings:preferences,history:rememberQuestions(),usedCards:usedCards(),seenEyes:seenEyes(),includeEyes,heard:tracks.map(t=>t.used)});return true;
   }
   if(['end','leave'].includes(action)&&!confirm(action==='end'?'Close the room for everyone?':'Leave this room?'))return true;
   if(action.startsWith('release:')&&!confirm('Free this player’s place for another phone?'))return true;

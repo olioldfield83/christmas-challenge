@@ -34,9 +34,11 @@ const io=new Server(server,{maxHttpBufferSize:16384,pingInterval:7000,pingTimeou
  }});
 const rooms=new Map();
 const questionIds=new Set(bank.flat().map(q=>q.id));
+function validHistory(ids){
+ return ids===undefined||(Array.isArray(ids)&&ids.length<=questionIds.size&&ids.every(id=>questionIds.has(id)));
+}
 function valid(d){
- return d&&(d.history===undefined||(Array.isArray(d.history)&&d.history.length<=questionIds.size&&
- d.history.every(id=>questionIds.has(id))))&&[2,3,6].includes(d.mode)&&[3,4,6].includes(d.target)&&
+ return d&&validHistory(d.history)&&[2,3,6].includes(d.mode)&&[3,4,6].includes(d.target)&&
  Array.isArray(d.players)&&d.players.length===6&&d.players.every(p=>p&&
  typeof p.name==='string'&&p.name.length<=18&&tokens.includes(p.token)&&[0,1,2].includes(p.age))
  &&new Set(d.players.map(p=>p.token)).size===6;
@@ -58,6 +60,12 @@ function schedule(r){
  },Math.max(0,deadline-Date.now()));
 }
 function update(r,action=''){
+ // Retain only clues already opened, never the scheduled future rounds.
+ if(r.quiz){
+  for(const id of r.quiz.usedCards)r.cards.add(id);
+  for(const id of r.quiz.shown)r.eyes.add(id);
+  for(const title of r.quiz.played)r.songs.add(title);
+ }
  schedule(r);
  const {used,...game}=r.game;
  const rules=engine(r.game,bank);
@@ -109,7 +117,7 @@ io.on('connection',socket=>{
  socket.on('create',d=>{
   if(socket.data.r||!valid(d)||rooms.size>=100)return warn('Cannot open this room. Check the setup.');
   let code;do{code=String(randomInt(1000,10000))}while(rooms.has(code));
-  const r={code,game:newMatch(d,d.history),seats:Array(6).fill(null),host:{token:issue()},lobby:true,rev:0,locked:false,last:Date.now()};
+  const r={code,cards:new Set(),eyes:new Set(),songs:new Set(),game:newMatch(d,d.history),seats:Array(6).fill(null),host:{token:issue()},lobby:true,rev:0,locked:false,last:Date.now()};
   rooms.set(code,r);bind(socket,r,-1,r.host);
  });
  socket.on('qr',async (origin,manual)=>{
@@ -180,6 +188,13 @@ io.on('connection',socket=>{
   if(r.lobby&&!host&&a==='leave'){drop(r,seat);return update(r)}
   if(r.lobby&&host&&/^release:[0-5]$/.test(a)){drop(r,+a.at(-1));return update(r)}
   if(r.lobby&&host&&a==='lock'){r.locked=!r.locked;return update(r)}
+  if(host&&r.lobby&&a.startsWith('resetDeck:')){
+   const deck=a.slice('resetDeck:'.length);
+   if(deck==='eyes')r.eyes.clear();
+   else if(deck==='music')r.songs.clear();
+   else if(Object.hasOwn(decks,deck))for(const card of decks[deck])r.cards.delete(card.id);
+   return;
+  }
   const standalone=Object.hasOwn(decks,a)?a:null;
   if(host&&r.lobby&&(a==='begin'||a==='together'||a==='music'||a==='eyes'||standalone)){
    const settings=msg.settings??defaultSettings();
@@ -187,6 +202,9 @@ io.on('connection',socket=>{
    if(a==='begin'&&settings.categories.length<r.game.target)return warn('Select at least '+r.game.target+' categories for this board.');
    const roster=r.seats.filter(m=>m?.socket);
    if(roster.length<2)return warn('Connect at least two players to start.');
+   // The host may have played elsewhere since opening this lobby.
+   if(!validHistory(msg.history))return warn('Invalid question history.');
+   r.game.used=[...new Set([...r.game.used,...(msg.history??[])])];
    // Share question history with the lobby but isolate all match progress.
    const teams=joinedTeams(r.game.teams,r.seats.map(m=>!!m?.socket));
    const game={...r.game,settings,teams:structuredClone(teams)};
@@ -196,15 +214,19 @@ io.on('connection',socket=>{
     const heard=msg.heard??[];
     if(!Array.isArray(heard)||(heard.length&&heard.length!==songTitles.length)||
      !heard.every(value=>typeof value==='boolean'))return warn('Invalid music history.');
-    const tracks=heard.length||a==='music'?songTitles.map((title,i)=>({title,used:!!heard[i]})):[];
-    if(a==='music'&&!tracks.some(t=>!t.used))return warn('All eight tunes have been played. Reset music history to play again.');
     const seen=msg.seenEyes??[];
     if(!Array.isArray(seen)||seen.length>portraits.length||
      !seen.every(i=>Number.isInteger(i)&&i>=0&&i<portraits.length))return warn('Invalid picture history.');
+    // A later rematch may arrive with an older browser snapshot.
+    for(const id of used)r.cards.add(id);
+    for(const id of seen)r.eyes.add(id);
+    heard.forEach((played,i)=>{if(played)r.songs.add(songTitles[i])});
+    const tracks=heard.length||a==='music'?songTitles.map(title=>({title,used:r.songs.has(title)})):[];
+    if(a==='music'&&!tracks.some(t=>!t.used))return warn('All eight tunes have been played. Reset music history to play again.');
     const eyes=a==='eyes'||(a==='together'&&msg.includeEyes===true)
-     ?portraits.map((_,i)=>i).filter(i=>!seen.includes(i)):[];
+     ?portraits.map((_,i)=>i).filter(i=>!r.eyes.has(i)):[];
     if(a==='eyes'&&!eyes.length)return warn('All celebrities have been played. Reset picture history to play again.');
-    r.quiz=startQuiz(game,roster,a==='eyes'?[]:tracks,a==='music',eyes,a==='eyes',standalone,used);
+    r.quiz=startQuiz(game,roster,a==='eyes'?[]:tracks,a==='music',eyes,a==='eyes',standalone,[...r.cards]);
     if(!r.quiz&&standalone)return warn('All clues in this quiz have been played. Reset its history in Game settings.');
     if(!r.quiz)return warn('No fresh rounds for these age groups. Close the room to review question history.');
    }
