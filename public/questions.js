@@ -296,7 +296,7 @@ Which Shakespeare tragedy features the character Iago?|Othello|King Lear|Macbeth
 🦊🐰🐧~Which of these animals is a bird?|Penguin|Rabbit|Fox
 ☀️🌧️🌈~What appears at the end of this weather story?|Rainbow|Snow|Moon
 🌲🌲⛄🌲🌲~How many trees can you see?|Four|Three|Five
-🦁👑~Name the film.|The Lion King|The Jungle Book|Finding Nemo
+🐳🐙🦀~Which sea creature has eight arms?|Octopus|Whale|Crab
 🍎🍌🍓~Which fruit is in the middle?|Banana|Apple|Strawberry
 🚗🚲✈️~Which of these usually flies?|Plane|Bicycle|Car
 🐶🐱🐶🐶~How many dogs can you spot?|Three|Two|Four
@@ -318,18 +318,18 @@ Which Shakespeare tragedy features the character Iago?|Othello|King Lear|Macbeth
 🐾🐶🦴~Which animal likes this treat?|Dog|Goldfish|Butterfly
 🔴🔵🔴🔵🔴~Which colour comes next in the pattern?|Blue|Red|Green`,
   // Challenger
-  `🏠👦🪤~Which Christmas film is this?|Home Alone|Elf|The Snowman|Frozen
-🐀👨‍🍳🇫🇷~Which film is this?|Ratatouille|Up|Cars|Brave
+  `🌧️➕🎀~Which colourful word do these pictures make?|Rainbow|Raindrop|Sunbeam|Bowtie
+🍞🧀🍞~Which food is sandwiched between the slices?|Cheese|Butter|Egg|Jam
 🇨🇦~Which country flies this flag?|Canada|Japan|Denmark|Austria
 🐝➕🍁~Say the pictures aloud. Which word do they suggest?|Belief|Butterfly|Treehouse|Honey
 🕤~What time is shown?|Half past nine|Half past eight|Quarter past nine|Half past ten
 🇯🇵~Which country is this?|Japan|China|India|Thailand
-🐠🔍🌊~Which underwater film is this?|Finding Nemo|Frozen|Cars|The Incredibles
-🕷️🧑🏙️~Which superhero uses these clues?|Spider-Man|Batman|Hulk|Superman
+🎾🏸🏓~Which of these sports uses a shuttlecock?|Badminton|Tennis|Table tennis|Squash
+🦋🐌🐜~Which of these creatures is not an insect?|Snail|Butterfly|Ant|All are insects
 🇧🇷~Which country has this flag?|Brazil|Argentina|Portugal|Mexico
 🌍🌍🌍➕🌍🌍~How many planets are shown altogether?|Five|Three|Four|Six
 🦇👨~Which superhero do the two pictures spell out?|Batman|Thor|The Flash|Aquaman
-👠🎃🕛~Which fairy tale do these clues suggest?|Cinderella|Rapunzel|Sleeping Beauty|Snow White
+🐷🐷🐷🐺~What material keeps the last house standing in this story?|Bricks|Straw|Sticks|Sand
 ⭐⚔️🚀~Which film series do these clues suggest?|Star Wars|Toy Story|The Hunger Games|Ice Age
 🐍🪜🎲~Name this board game.|Snakes and Ladders|Draughts|Chess|Cluedo
 🗽🍎🚕~Which US city is this?|New York|Miami|Boston|Seattle
@@ -339,7 +339,7 @@ Which Shakespeare tragedy features the character Iago?|Othello|King Lear|Macbeth
 📚🐛~Which word describes someone who loves reading?|Bookworm|Butterfly|Night owl|Early bird
 🐟🍟~Name this seaside supper.|Fish and chips|Pie and mash|Bangers and mash|Sushi
 🇰🇷~Which Asian nation flies this flag?|South Korea|Japan|China|Vietnam
-🚂❄️🎅~Which festive film is this train taking us to?|The Polar Express|Elf|Home Alone|Klaus
+♟️♜♞~Which of these chess pieces moves in an L shape?|Knight|Rook|Pawn|Bishop
 🍎⬇️🌳~Which scientist is associated with this story?|Isaac Newton|Charles Darwin|Marie Curie|Galileo
 🐢🐇🏁~Which famous fable do these pictures suggest?|The Tortoise and the Hare|The Boy Who Cried Wolf|The Lion and the Mouse|The Ant and the Grasshopper
 🌊🏄🦘~Which country is the strongest match?|Australia|France|Mexico|Indonesia`,
@@ -350,7 +350,7 @@ Which Shakespeare tragedy features the character Iago?|Othello|King Lear|Macbeth
 🇸🇮~Identify this European flag.|Slovenia|Slovakia|Serbia|Croatia
 🧊🚢💔~Who directed this film?|James Cameron|Steven Spielberg|Ridley Scott|Peter Jackson
 🇯🇲~Which country is represented here?|Jamaica|Kenya|South Africa|Ghana
-👻🚫~Which film franchise is this?|Ghostbusters|Casper|The Conjuring|Scream
+🎲🎲~Which total can be made in the most ways with these two standard dice?|Seven|Six|Eight|Twelve
 🦈🏖️~Who composed the famous two-note theme for this film?|John Williams|Hans Zimmer|Ennio Morricone|Danny Elfman
 🇳🇵~Which country has this unusually shaped flag?|Nepal|Bhutan|Laos|Cambodia
 🍊⚙️~Which Stanley Kubrick film do these clues suggest?|A Clockwork Orange|Full Metal Jacket|The Shining|Barry Lyndon
@@ -373,17 +373,17 @@ Which Shakespeare tragedy features the character Iago?|Othello|King Lear|Macbeth
 🎭👻🎵~Which West End musical is this?|The Phantom of the Opera|Cats|Chicago|Wicked
 🇰🇭~Which country features Angkor Wat on its flag?|Cambodia|Laos|Thailand|Myanmar
 🦅🌵🐍~These clues appear on which country’s flag?|Mexico|Brazil|Peru|Chile
-🌪️👠🟨🛣️~Which musical film do these clues suggest?|The Wizard of Oz|Grease|Oliver!|Annie
+🎻🎻🎻🎻~What is a group of four musicians called?|Quartet|Quintet|Trio|Octet
 🇧🇧~Which Caribbean nation has this flag?|Barbados|Bahamas|Jamaica|Grenada
 🐳⚓📖~Which novel follows Captain Ahab?|Moby-Dick|Treasure Island|Robinson Crusoe|The Old Man and the Sea
 🧛🏰🇷🇴~Which author created this famous Transylvanian count?|Bram Stoker|Mary Shelley|H. G. Wells|Wilkie Collins
 👑💬🎙️~Which film features a monarch overcoming a stammer?|The King’s Speech|The Queen|The Favourite|Elizabeth
 🇱🇧~Which country has this cedar on its flag?|Lebanon|Jordan|Syria|Iraq
 🎩🐇🕳️~Which author wrote the story suggested by these pictures?|Lewis Carroll|J. M. Barrie|Kenneth Grahame|A. A. Milne
-🚢🧊🎻~Which Atlantic liner is suggested here?|Titanic|Lusitania|Queen Mary|Britannic
+🔴🟠🟡🟢🔵❓🟣~Which colour is missing from the traditional seven-colour rainbow?|Indigo|Magenta|Teal|Cyan
 🐷🐷🚜~Which George Orwell novel is set on a farm?|Animal Farm|Nineteen Eighty-Four|Coming Up for Air|Burmese Days
 🇲🇰~Which European nation flies this sunburst flag?|North Macedonia|Albania|Montenegro|Bulgaria
-🧑‍🚀🥔🔴~Which Matt Damon film involves growing potatoes on another planet?|The Martian|Interstellar|Gravity|Apollo 13`,
+📖🐇⏱️~Which character says he is late in Alice’s Adventures in Wonderland?|The White Rabbit|The Cheshire Cat|The March Hare|The Dormouse`,
  ],
  // UK news 2026
  [

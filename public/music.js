@@ -15,12 +15,12 @@ if(typeof module!=='undefined')module.exports=songTitles;
 const musicKey='christmas-songs-v1';
 let playing,output;
 function songHistory(){
- try{return new Set(JSON.parse(localStorage.getItem(musicKey)||'[]'))}catch{return new Set()}
+ return new Set(readSpecial(musicKey))
 }
 function rememberSongs(titles){
  const heard=songHistory();
  for(const title of titles)heard.add(title.toLowerCase());
- try{localStorage.setItem(musicKey,JSON.stringify([...heard]))}catch{storageWarning()}
+ saveSpecial(musicKey,heard);
 }
 function playlist(){
  const heard=songHistory();

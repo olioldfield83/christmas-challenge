@@ -24,18 +24,57 @@ function save(){
  g.used=rememberQuestions(g.used);
  try{localStorage.setItem(key,JSON.stringify(g))}catch{storageWarning()}
 }
-function historyDialog(){
+// Backups contain played IDs only. Never transfer profiles, scores or room tickets.
+function historyBackup(){
+ return {format:'christmas-history-v1',questions:rememberQuestions(),cards:usedCards(),
+  eyes:seenEyes(),songs:[...songHistory()]};
+}
+function mergeHistory(data){
+ const valid=(list,check)=>Array.isArray(list)&&list.every(check);
+ if(data?.format!=='christmas-history-v1'||!valid(data.questions,id=>knownIds.has(id))||
+    !valid(data.cards,validCardId)||!valid(data.eyes,n=>Number.isInteger(n)&&n>=0&&n<10)||
+    !valid(data.songs,title=>songTitles.some(t=>t.toLowerCase()===title)))return false;
+ rememberQuestions(data.questions);
+ saveCards([...usedCards(),...data.cards]);
+ rememberEyes(data.eyes);
+ rememberSongs(data.songs);
+ return true;
+}
+function downloadHistory(){
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(historyBackup())],{type:'application/json'}));
+ link.download='christmas-history.json';
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+async function importHistory(file){
+ if(!file)return;
+ try{
+  if(file.size<=32768&&mergeHistory(JSON.parse(await file.text()))){
+   historyDialog('History combined. Your existing history has been kept.');
+   return;
+  }
+ }catch{}
+ $('#historyStatus').textContent='Choose a valid Christmas Challenge history file.';
+}
+function historyDialog(message=''){
  rememberQuestions();
  const counts=questions.map(pack=>levels.map((_,age)=>
   pack.filter(q=>q.age===age&&!seen.has(q.id)).length));
  const row=(title,values)=>`<tr><th scope="row">${title}</th>${values.map(n=>`<td>${n}</td>`).join('')}</tr>`;
  modal.innerHTML=`<h3>Question history</h3>
- <p>${seen.size} asked · ${knownIds.size-seen.size} remaining on this host browser. Swapped and skipped questions count too.</p>
+ <p>${seen.size} trivia question${seen.size===1?'':'s'} asked · ${knownIds.size-seen.size} remaining. Swaps and skips count too.</p>
+ <p>${usedCards().length} special clues · ${seenEyes().length} celebrity photos · ${songHistory().size} tunes played</p>
  <table class="history"><caption>Questions remaining</caption>
  <thead><tr><th>Category</th><th>Junior</th><th>Challenger</th><th>Adult</th></tr></thead>
  <tbody>${cats.map((c,i)=>row(c,counts[i])).join('')}</tbody></table>
+ <p>History is saved on this browser. To change hosts, download it here and import it on the new host.</p>
+ <input hidden type="file" id="historyFile" accept=".json,application/json">
+ <div class="actions">${btn('downloadHistory','Download history')}${btn('importHistory','Import history')}</div>
+ <p role="status" id="historyStatus">${esc(message)}</p>
  <div class="actions">${seen.size?btn('resetHistory','Reset history'):''}${btn('close','Done','primary')}</div>`;
- modal.showModal();
+ $('#historyFile').onchange=e=>importHistory(e.target.files[0]);
+ if(!modal.open)modal.showModal();
 }
 function resetHistory(){
  if(!confirm('Make previously asked questions available again in both modes? This cannot be undone.'))return;
@@ -241,6 +280,8 @@ document.addEventListener('click',e=>{
  switch(a){
  case 'home':home();break;
  case 'history':historyDialog();break;
+ case 'downloadHistory':downloadHistory();break;
+ case 'importHistory':$('#historyFile').click();break;
  case 'resetHistory':resetHistory();break;
  case 'rules':rules();break;
  case 'close':modal.close();break;
