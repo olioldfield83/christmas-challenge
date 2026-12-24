@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{
  res.writeHead(200,{'Content-Type':types[file],'Cache-Control':'no-cache'});
  fs.createReadStream(__dirname+'/public/'+file).pipe(res);
 });
-const io=new Server(server,{maxHttpBufferSize:16384,pingInterval:7000,pingTimeout:6500,
+const io=new Server(server,{maxHttpBufferSize:32768,pingInterval:7000,pingTimeout:6500,
  allowRequest(req,cb){
   try{cb(null,!req.headers.origin||new URL(req.headers.origin).host===req.headers.host)}
   catch{cb(null,false)}

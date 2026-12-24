@@ -23,14 +23,14 @@ Once play begins the line-up stays fixed. A disconnected player can reconnect in
 Open **Game settings** during setup or in the phone lobby. The host browser remembers saved preferences.
 
 - Pick the categories to include. Board games need at least as many categories as the bauble target.
-- Choose 5, 10, 15, 20, 30 or 45 regular questions. This also caps standalone quizzes. Games can be shorter when fresh questions run out.
+- Choose 5, 10, 15, 20, 30, 45 or 90 regular questions. This also caps standalone quizzes. Games can be shorter when fresh questions run out.
 - In **Everyone answers**, each enabled extra round adds up to two clues. Santa’s Final Gamble adds up to five final questions. Turn these off for a fixed maximum length.
 - Answer reveals are silent. Toggle sleigh bells, drumrolls and the victory fanfare with applause on the main screen. The device sound control also silences the timer and music.
 - Awards recognise fastest correct answer, accuracy, streaks and category specialists. Ties are shared. Awards do not change scores.
 
 ## Three family quizzes
 
-In the phone lobby, play each quiz on its own or select it as an extra in **Game settings** for **Everyone answers**. Each has 45 clues, giving 135 across the three quizzes. Choose 45 regular questions to play a full fresh deck. The main screen and phones share the clue. Juniors choose from three answers and everyone else gets four.
+In the phone lobby, play each quiz on its own or select it as an extra in **Game settings** for **Everyone answers**. Each has 90 clues, giving 270 across the three quizzes. Choose 90 regular questions to play a full fresh deck. The main screen and phones share the clue. Juniors choose from three answers and everyone else gets four.
 
 - **Movie Emoji Quiz** asks players to identify a film from emoji.
 - **Where in the World?** asks for the country shown in a landmark photo. The reveal names the landmark and links to the [photo credits](PHOTO-CREDITS.md).
@@ -66,7 +66,7 @@ On the last question everyone sees the category first. Each player gets 20 secon
 
 ## Celebrity Eyes
 
-Choose **Host with phones** and **Open phone lobby**, then **Celebrity Eyes** for a standalone quiz with ten photos. Everyone answers also includes up to two fresh eye clues by default. Untick the option in the lobby to skip them. The existing emoji questions and board game stay unchanged.
+Choose **Host with phones** and **Open phone lobby**, then **Celebrity Eyes** for a standalone quiz with twenty photos. Everyone answers also includes up to two fresh eye clues by default. Untick the option in the lobby to skip them. The existing emoji questions and board game stay unchanged.
 
 Everyone sees the same eye detail on the host and phones. Pick the name before time runs out for one point. Juniors get three choices and other players get four. The answer reveal includes photo credits. The host browser remembers shown photos across both modes. **Game settings → Reset special round history → Celebrity Eyes** makes them available again.
 
@@ -99,7 +99,7 @@ On the board, ranks follow baubles collected. The grand final still decides the 
 
 Choose an open place on the team you want. Type up to 18 characters, choose one of the available character icons and select your age group. Tap Join game. Connected phones and places named by the host keep their characters. Choosing the character of an unclaimed default place swaps its icon with yours. If another player takes your choice first, select a free place and character again. In the lobby the host can release a place to allow a new phone to take it.
 
-There are 900 questions across ten categories, each with 25 Junior, 25 Challenger and 40 Adult questions. Open **Question history** on the home screen to see how many questions remain in each category and age group.
+There are 1,800 questions across ten categories, each with 50 Junior, 50 Challenger and 80 Adult questions. Open **Question history** on the home screen to see how many questions remain in each category and age group.
 
 ### Avoiding repeats
 
@@ -118,7 +118,7 @@ Three pairs is the default. Players 2 and 4 are set to the younger and older chi
 ## Development and future hosting
 
 - public/engine.js runs the same game rules locally and on the server. public/game.js draws the host board. public/network.js handles the lobby, reconnection and phone UI. server.js coordinates rooms and generates QR codes locally.
-- public/questions.js holds the question pack. Each category has three separate age blocks (25 Junior, 25 Challenger and 40 Adult). The first answer is correct before shuffling. A ~ separates a picture clue from the prompt. Use trusted content only. Exhausted pools stay unavailable until the host resets their history.
+- public/questions.js holds the question pack. Each category has three separate age blocks (50 Junior, 50 Challenger and 80 Adult). The first answer is correct before shuffling. A ~ separates a picture clue from the prompt. Use trusted content only. Exhausted pools stay unavailable until the host resets their history.
 - Run `npm test` for the nine game configurations and live Socket.IO checks on port 3187. Set TEST_PORT if necessary.
 - For Render use a **Web Service** with a single Node instance. Use the folder containing package.json as the root. Build with `npm ci && npm run build` and start with `npm start`. Visit the hosted HTTPS address to create the room. Use the same address on phones. A restart or new deployment clears active rooms. This project has not been deployed.
 
@@ -147,3 +147,14 @@ Three pairs is the default. Players 2 and 4 are set to the younger and older chi
 - https://www.gov.uk/government/publications/visit-a-national-trail-in-england/the-king-charles-iii-england-coast-path-national-trail
 - https://thebookerprizes.com/the-booker-library/prize-years/2026
 - https://www.eurovision.com/stories/bbc-announces-search-for-burgas-2027-song/
+
+### More UK round references
+
+- [Glasgow 2026 programme and dates](https://www.glasgow2026.com/news/4153255/glasgow-confirmed-as-2026-commonwealth-games-hosts) and [venues](https://helpcentre.glasgow2026.com/hc/en-gb/articles/5003111628191-General-FAQs-Venues)
+- [FIFA World Cup 2026 format and hosts](https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/28783291386653-1-When-and-where-is-the-FIFA-World-Cup-2026-being-held)
+- [Royal Mint annual set](https://www.royalmint.com/annual-sets/2026-annual-sets/the-2026-united-kingdom-brilliant-uncirculated-annual-coin-set/) and [HMS Beagle](https://production.royalmint.com/stories/commemorate/a-groundbreaking-voyage-of-exploration/)
+- [Elizabeth II centenary](https://www.royal.uk/news-and-activity/2026-04-21/the-100th-anniversary-of-the-birth-of-queen-elizabeth-ii)
+- [World Book Day token](https://www.worldbookday.com/wp-content/uploads/2026/02/2026-digital-token-UK.pdf)
+- [Brooklands Grand Prix centenary](https://www.brooklandsmuseum.com/whats-on/calendar/grand-prix-centenary-special-event-2026-ticket-holder-information/)
+- [History of British television](https://blog.scienceandmediamuseum.org.uk/history-of-british-television-timeline/)
+- [UK bank holidays](https://www.gov.uk/bank-holidays)

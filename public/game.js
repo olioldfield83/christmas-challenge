@@ -32,7 +32,7 @@ function historyBackup(){
 function mergeHistory(data){
  const valid=(list,check)=>Array.isArray(list)&&list.every(check);
  if(data?.format!=='christmas-history-v1'||!valid(data.questions,id=>knownIds.has(id))||
-    !valid(data.cards,validCardId)||!valid(data.eyes,n=>Number.isInteger(n)&&n>=0&&n<10)||
+    !valid(data.cards,validCardId)||!valid(data.eyes,n=>Number.isInteger(n)&&n>=0&&n<20)||
     !valid(data.songs,title=>songTitles.some(t=>t.toLowerCase()===title)))return false;
  rememberQuestions(data.questions);
  saveCards([...usedCards(),...data.cards]);
