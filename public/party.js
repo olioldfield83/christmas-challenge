@@ -25,7 +25,7 @@ function saveSpecial(key,ids){
   specialMemory.delete(key);
  }catch{specialMemory.set(key,unique);storageWarning()}
 }
-const validCardId=id=>typeof id==='string'&&/^(movies|world|links)-([0-9]|[1-8][0-9])$/.test(id);
+const validCardId=id=>typeof id==='string'&&/^(?:(movies|world|links)-([0-9]|[1-8][0-9])|(year|logo|who|closest)-([0-9]|1[0-9]))$/.test(id);
 function usedCards(){
  return readSpecial(cardKey).filter(validCardId);
 }
@@ -101,8 +101,35 @@ function settingsAction(action){
  return true;
 }
 
+// Simplified symbol clues with no text or external requests. See family.js for order.
+const symbols=[
+ '<circle r="45" fill="#d51025"/><circle r="30" fill="white"/><circle r="15" fill="#d51025"/>',
+ '<rect x="-61" y="-40" width="122" height="80" rx="19" fill="red"/><path fill="white" d="M-11-19L20 0 -11 19Z"/>',
+ '<circle cx="-26" r="39" fill="#eb001b"/><circle cx="26" r="39" fill="#ffae00" opacity=".82"/>',
+ '<path fill="none" stroke="#ffbd00" stroke-width="12" d="M-49 40C-49-68 0-68 0 33C0-68 49-68 49 40"/>',
+ '<g fill="#ec1729">'+[0,120,240].map(a=>'<path transform="rotate('+a+')" d="M0 0L-15-25 0-50 15-25Z"/>').join('')+'</g>',
+ [-42,-14,14,42].map(x=>'<circle cx="'+x+'" r="22" fill="none" stroke="#17191e" stroke-width="5"/>').join(''),
+ ['#ef5025','#80bb06','#05a5ed','#ffbb00'].map((c,i)=>'<rect x="'+(i%2?2:-42)+'" y="'+(i>1?2:-42)+'" width="40" height="40" fill="'+c+'"/>').join(''),
+ '<path fill="#e62137" d="M-44 0A44 44 0 0 1 39-20Q0 10-44 0"/><path fill="#0755ab" d="M-40 18A44 44 0 0 0 44-5Q10 26-40 18"/>',
+ '<g transform="rotate(45)"><path fill="#df1636" d="M-24-49H24V-2H-24Z"/><path fill="#0676a2" d="M-24 2H24V49H-24Z"/><g fill="white"><circle cy="-25" r="8"/><circle cx="-10" cy="15" r="7"/><circle cx="10" cy="36" r="7"/></g></g>',
+ '<circle r="46" fill="#1ed760"/><g stroke="#141414" stroke-linecap="round" fill="none"><path stroke-width="8" d="M-30-14Q0-24 30-9"/><path stroke-width="7" d="M-26 1Q0-7 25 6"/><path stroke-width="6" d="M-22 16Q0 10 20 20"/></g>',
+ '<circle fill="none" r="44" stroke="#343943" stroke-width="4"/>'+[0,120,240].map(a=>'<path fill="#343943" transform="rotate('+a+')" d="M0-45L-6 3H6Z"/>').join(''),
+ '<path d="M-60 12L-43 2 -24 35H-47ZM-36-7L-19-17 11 35H-12ZM-12-26L5-36 46 35H23Z"/>',
+ '<path stroke="#dc1d24" stroke-width="6" fill="#ffd323" d="M-28 38V30L-45 14A46 46 0 1 1 45 14L28 30V38Z"/><path fill="#dc1d24" d="M0 29L-37-20 -7 13 -21-35 -3 10 0-42 3 10 21-35 7 13 37-20Z"/>',
+ '<path fill="#dc0018" d="M-70 0L-35-35V35ZM70 0L35-35V35ZM-35-35H35L0 0ZM-35 35H35L0 0Z"/>',
+ '<path fill="#e63629" d="M-40-22A46 46 0 0 1 40-22H0V0L-14 23Z"/><path fill="#f9bd05" d="M40-22A46 46 0 0 1 0 46L19 11 0-22Z"/><path fill="#2aa450" d="M0 46A46 46 0 0 1-40-22L-17 16H16Z"/><circle r="21" fill="#3984ed" stroke="white" stroke-width="4"/>',
+ '<circle r="46" fill="#e60000"/><path fill="white" d="M17-37Q-31-29-28 5A28 28 0 1 0 8-20Q7-31 17-37"/>',
+ '<g stroke="black" stroke-width="10" fill="none"><path d="M12-21A33 33 0 1 0 12 21M-12-21A33 33 0 1 1-12 21"/></g>',
+ '<g fill="#0461ff">'+[[-26,-27],[26,-27],[-26,5],[26,5],[0,36]].map(([x,y])=>'<path transform="translate('+x+' '+y+')" d="M-25 0L0-15 25 0 0 15Z"/>').join('')+'</g>',
+ '<circle r="46"/><circle r="32" fill="white"/><path fill="#1282c0" d="M0 0H-32A32 32 0 0 1 0-32ZM0 0H32A32 32 0 0 1 0 32Z"/>',
+ '<defs><linearGradient id="sunset" x2=".7" y2="1"><stop stop-color="#713bcc"/><stop offset=".55" stop-color="#e52674"/><stop offset="1" stop-color="#ffad39"/></linearGradient></defs><rect x="-45" y="-45" width="90" height="90" rx="23" fill="url(#sunset)"/><g fill="none" stroke="white" stroke-width="6"><rect x="-31" y="-31" width="62" height="62" rx="18"/><circle r="15"/></g><circle cx="18" cy="-18" r="4" fill="white"/>'
+];
+
 function specialClue(card){
  if(!card)return '';
+ if(card.kind==='logo')return '<svg role="img" aria-label="Mystery brand symbol" class="brandClue" viewBox="-83 -60 166 120">'+symbols[card.clue]+'</svg>';
+ if(card.kind==='who')return '<ol class="identityClue">'+card.clue.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ol>';
+ if(card.kind==='year'||card.kind==='closest')return '<p class="numberClue">'+esc(card.clue)+'</p>';
  if(card.kind==='movies')return `<div class="movieClue">${esc(card.clue)}</div>`;
  if(card.kind==='links')return '<div class="linkClue">'+card.clue.map(c=>'<b>'+esc(c)+'</b>').join('')+'</div>';
  const credit=card.landmark?`<div class="photoCredit">${esc(card.landmark)} · <a href="${esc(card.url)}" target="_blank" rel="noopener noreferrer">${esc(card.author)}</a> · <a href="${esc(card.terms)}" target="_blank" rel="noopener noreferrer">${esc(card.license)}</a></div>`:'';
@@ -124,7 +151,7 @@ function awards(quiz){
  prize('⚡ Fastest fingers',s=>s.fastest==null?0:1/(s.fastest+1),s=>(s.fastest/1000).toFixed(2)+'s · correct answer');
  prize('🎯 Best accuracy',s=>s.hits/s.attempts,s=>Math.round(s.hits*100/s.attempts)+'% correct');
  prize('🔥 Longest streak',s=>s.longest>=2?s.longest:0,s=>s.longest+' in a row');
- for(const [k,title] of Object.entries({0:'🎄 Christmas expert',1:'📺 Screen star',movies:'🎬 Movie buff',world:'🗺️ Globetrotter',links:'🔗 Connection finder',song:'🎵 Music maestro',eyes:'👀 Sharpest eyes'})){
+ for(const [k,title] of Object.entries({0:'🎄 Christmas expert',1:'📺 Screen star',movies:'🎬 Movie buff',world:'🗺️ Globetrotter',links:'🔗 Connection finder',year:'📅 Historian',who:'🕵️ Super sleuth',logo:'🎨 Brand spotter',closest:'🎯 Master estimator',song:'🎵 Music maestro',eyes:'👀 Sharpest eyes'})){
   const count=s=>s.byCategory[k]||0;
   prize(title,s=>count(s)>=2?count(s):0,s=>count(s)+' correct');
  }

@@ -1,5 +1,5 @@
 // IDs are stable across releases. Append new rows rather than reordering them.
-const rows={
+const rows={...require('./family'),
  movies:[
   ['🏠 👦 🎄 🪤','Home Alone','Elf','The Polar Express','The Christmas Chronicles'],
   ['🦁 👑 🌅','The Lion King','The Jungle Book','Madagascar','The Wild'],
@@ -193,9 +193,13 @@ const decks={world:world.map(({country},i)=>({
 for(const [kind,items] of Object.entries(rows)){
  decks[kind]=items.map(([clue,...answers],i)=>({kind,id:kind+'-'+i,clue,answers}));
 }
+const prompts={
+ movies:'🎬 Which film is this?',world:'🗺️ Which country is this?',links:'🔗 What connects these clues?',
+ year:'📅 In which year did this happen?',logo:'🎨 Which brand is this?',who:'🕵️ Who am I?',closest:'🎯 Closest wins'
+};
 function specialView(card,visible){
  const {kind,clue,image}=card;
- const view={kind,clue,image};
+ const view={kind,clue,image,prompt:prompts[kind]};
  if(kind==='world'&&visible)Object.assign(view,world[image]);
  return view;
 }
