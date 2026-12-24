@@ -228,3 +228,22 @@ aside:not(:empty)+main{min-height:calc(100svh - 127px)}
 .prizes strong{margin:4px 0}
 .prizes span{font-size:.84rem;color:#dae7fb}
 @media(max-width:540px){.prizes>div,.settingGrid{grid-template-columns:1fr}.settings .actions button{padding:10px}.settings label{padding:4px}.worldClue{height:min(23svh,170px)}.movieClue{font-size:clamp(1.4rem,7vw,2rem)}}
+
+/* Smudge takes over the stage before the question timer starts. */
+body:has(.mischief):before{filter:brightness(.32)}
+.mischief.card{width:min(94vw,740px);background:radial-gradient(ellipse at 50% 25%,#50325f,#1a1332 62%,#100f23);border-color:#c895ed;box-shadow:0 12px 95px #10051c}
+.mischief.remote{max-width:520px}
+.smudgeCat{display:block;width:min(64%,32vh,320px);margin:10px auto}
+.mischief i{color:#ebd2fc;font:italic 1.16rem Georgia,serif}
+.mischief h2{font-size:clamp(1.9rem,4vw,3.2rem);color:#ffde93}
+.mischief p{max-width:48ch;margin:12px auto}
+.smudgeNote{background:#472455;color:#ffe4a5;border:1px solid #c686c9;padding:8px 13px;border-radius:13px;margin:10px auto;font-weight:700;overflow-wrap:anywhere;width:fit-content;max-width:100%}
+.giftChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:16px 0}
+.giftChoices button{background:#562343;padding:12px 3px;font-size:.85rem}
+.giftChoices button:nth-child(2){background:#14534b}
+.giftChoices button:last-child{background:#313677}
+.giftChoices button::first-line{font-size:2.2rem}
+@media(prefers-reduced-motion:no-preference){
+ .smudgeCat{animation:prowl .65s ease-out}
+ @keyframes prowl{from{opacity:0;transform:translateY(15px) scale(.86) rotate(-6deg)}to{opacity:1;transform:none}}
+}

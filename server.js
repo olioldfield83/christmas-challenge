@@ -16,7 +16,7 @@ function localAddress(ip){
 const lan=process.env.LAN_IP?[process.env.LAN_IP]:Object.entries(interfaces)
  .sort(([a],[b])=>Number(/^en[0-9]/.test(b))-Number(/^en[0-9]/.test(a))).flatMap(([,values])=>values)
  .filter(n=>n.family==='IPv4'&&!n.internal).map(n=>n.address).sort((a,b)=>Number(localAddress(b))-Number(localAddress(a)));
-const types={'index.html':'text/html','questions.js':'text/javascript','game.js':'text/javascript',
+const types={'smudge.svg':'image/svg+xml','index.html':'text/html','questions.js':'text/javascript','game.js':'text/javascript',
  'music.js':'text/javascript','engine.js':'text/javascript','network.js':'text/javascript','style.css':'text/css','village.png':'image/png'};
 portraits.forEach((_,id)=>{types['eyes/'+id+'.jpg']='image/jpeg'});
 decks.world.forEach((_,id)=>{types['world/'+id+'.jpg']='image/jpeg'});

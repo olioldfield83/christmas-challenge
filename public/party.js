@@ -35,7 +35,7 @@ function saveCards(ids){
 let includeEyes=preferences.includeEyes??true,includeMusic=preferences.includeMusic??true;
 function settingsButton(){
  const extras=2*(preferences.extras.length+Number(includeEyes)+Number(includeMusic))+(preferences.finale?5:0);
- return btn('settings','⚙ Game settings')+`<p class="settingSummary">${preferences.seconds}s · ${preferences.categories.length} ${preferences.categories.length===1?'category':'categories'} · Everyone answers · Up to ${preferences.rounds} regular questions${extras?' + '+extras+' extras':''}</p>`;
+ return btn('settings','⚙ Game settings')+`<p class="settingSummary">${preferences.seconds}s · ${preferences.categories.length} ${preferences.categories.length===1?'category':'categories'} · Everyone answers · Up to ${preferences.rounds} regular questions${extras?' + '+extras+' extras':''}${preferences.smudge?' · 🐈‍⬛ Mischief on':''}</p>`;
 }
 function settingsDialog(s=preferences){
  const choice=(k,values)=>`<select id="${k}">${values.map(n=>`<option ${n===s[k]?'selected':''}>${n}</option>`).join('')}</select>`;
@@ -53,6 +53,9 @@ function settingsDialog(s=preferences){
  ${check('feature','eyes','👀 Celebrity Eyes',includeEyes)}
  <p>Each selected round adds up to two clues.</p>
  ${check('feature','finale','🎅 Santa’s Final Gamble · up to five questions',s.finale)}</fieldset>
+ <fieldset><legend>Everyone answers · surprises</legend>
+ ${check('feature','smudge','🐈‍⬛ Smudge’s Mischief',s.smudge)}
+ <p>A surprise every 5–10 regular questions. Watch for five-second sprints, mystery presents and up to two points at risk. You can skip any surprise.</p></fieldset>
  <fieldset><legend>Celebrations</legend>${check('feature','awards','🏆 End-of-game awards',s.awards)}
  ${check('feature','sounds','🔔 Christmas sound effects',s.sounds)}</fieldset>
  <details><summary>Reset special round history</summary>
@@ -89,7 +92,7 @@ function settingsAction(action){
  const categories=selected('category').map(Number),features=selected('feature');
  if(!categories.length){$('#settingsError').textContent='Select at least one category.';return true}
  preferences={categories,rounds:+$('#rounds').value,seconds:+$('#seconds').value,extras:selected('extra'),
-  finale:features.includes('finale'),awards:features.includes('awards'),sounds:features.includes('sounds')};
+  smudge:features.includes('smudge'),finale:features.includes('finale'),awards:features.includes('awards'),sounds:features.includes('sounds')};
  includeEyes=features.includes('eyes');includeMusic=features.includes('music');
  try{localStorage.setItem(partyKey,JSON.stringify({...preferences,includeEyes,includeMusic}))}catch{storageWarning()}
  modal.close();

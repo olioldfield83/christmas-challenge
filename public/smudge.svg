@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 204">
+ <defs>
+  <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#302941"/><stop offset="1" stop-color="#070818"/></linearGradient>
+  <radialGradient id="halo"><stop stop-color="#a884e9" stop-opacity=".55"/><stop offset="1" stop-color="#aa72fa" stop-opacity="0"/></radialGradient>
+  <linearGradient id="scarf" x2=".1" y2="1"><stop stop-color="#ff5364"/><stop offset="1" stop-color="#ae1238"/></linearGradient>
+  <path id="spark" d="M0-13Q1-1 9 0Q1 1 0 13Q-1 1-9 0Q-1-1 0-13" fill="#ffe899"/>
+  <g id="side">
+   <path d="M96 88Q86 58 89 22Q110 32 135 64Z" fill="#a85978"/>
+   <path d="M101 63L96 35 117 57 108 54 112 65" fill="#f89393"/>
+   <path d="M102 107Q132 91 159 119Q122 142 102 107" fill="#ff5464" stroke="#772946" stroke-width="4"/>
+   <path d="M105 108Q132 97 155 119Q121 136 105 108" fill="#ffce78"/>
+   <path d="M131 105Q117 118 131 126Q142 119 131 105" fill="#160d21"/>
+   <circle cx="125" cy="112" r="3.6" fill="white"/>
+   <path d="M105 91Q123 86 142 99" fill="none" stroke="#5e516b" stroke-width="4" stroke-linecap="round"/>
+   <path d="M116 133Q70 119 25 126M114 140Q70 139 41 155M121 146L77 165" stroke="#fee6b7" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+   <path d="M170 139Q155 157 139 137" fill="none" stroke="#fff0d2" stroke-width="2.6" stroke-linecap="round"/>
+   <path d="M143 142L149 154 154 146" fill="#fff0d2"/>
+  </g>
+ </defs>
+ <ellipse cx="170" cy="103" rx="166" ry="100" fill="url(#halo)"/>
+ <use href="#spark" x="51" y="70"/><use href="#spark" x="292" y="98"/>
+ <use href="#spark" transform="translate(281 34) scale(.65)"/><use href="#spark" transform="translate(24 95) scale(.45)"/>
+ <path d="M109 148Q170 176 231 148L224 181Q172 200 115 180Z" fill="url(#scarf)" stroke="#ff8a79" stroke-width="2"/>
+ <path d="M129 158L126 183M207 158L210 183" stroke="#fff1cf" stroke-width="10"/>
+ <path d="M79 87Q73 42 80 10Q85 2 145 48L165 46 155 34 178 43 181 32 192 48Q244 6 260 10Q268 33 260 89L272 108 263 107 273 131 261 129Q243 166 170 171Q100 167 79 130L67 133 77 107 68 110Z" fill="url(#fur)" stroke="#bb9bd6" stroke-width="2.4" stroke-linejoin="round"/>
+ <use href="#side"/><use href="#side" transform="translate(340 0) scale(-1 1)"/>
+ <path d="M161 132Q170 128 179 132L170 141Z" fill="#ff91a0"/>
+ <circle cx="170" cy="184" r="15" fill="#fcb846" stroke="#fff0a0" stroke-width="3"/><circle cx="166" cy="179" r="4" fill="#fff6ce"/>
+ <path d="M156 188Q170 183 184 188M170 186V198" stroke="#804523" stroke-width="3" fill="none"/>
+</svg>
