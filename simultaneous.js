@@ -20,13 +20,36 @@ function planMischief(count){
  return events;
 }
 
+const powers=['half','time','double'];
+function allowsPower(quiz){
+ return quiz.settings.powerUps&&quiz.phase==='open'&&!quiz.trick&&
+  quiz.index<quiz.finalStart&&Number.isInteger(quiz.order[quiz.index]);
+}
+
+function activatePower(quiz,player,key){
+ if(!allowsPower(quiz)||player.power||!player.remaining.includes(key))return;
+ player.power=key;
+ player.remaining=player.remaining.filter(k=>k!==key);
+ if(key==='time'){
+  player.deadline+=10000;
+  player.duration+=10000;
+ }
+ if(key==='half'){
+  // Preserve indices so a delayed tap can never select a different answer.
+  const correct=player.question.answers[0];
+  const other=pick(player.options.filter(option=>option!==correct));
+  player.options=player.options.map(option=>option===correct||option===other?option:null);
+ }
+ return 'locked';
+}
+
 function startQuiz(game,seats,tracks=[],musicOnly=false,eyes=[],eyesOnly=false,standalone=null,seen=[]){
  const settings=game.settings??defaultSettings();
  const mixed=!musicOnly&&!eyesOnly&&!standalone;
  const participants=[];
  const sides=game.teams.flatMap((t,side)=>t.members.map(()=>side));
  sides.forEach((side,seat)=>{
-  if(seats[seat]?.socket)participants.push({seat,side,points:0,streak:0});
+  if(seats[seat]?.socket)participants.push({seat,side,points:0,streak:0,remaining:[...powers]});
  });
  if(participants.length<2)return null;
  // Schedule only rounds with a fresh question for every participating age.
@@ -155,7 +178,9 @@ function openRound(game,quiz){
   player.options=card?.kind==='closest'?[]:shuffle(player.question.answers);
   player.answer=null;
   player.elapsed=null;
-  player.deadline=start+quiz.duration;
+  player.power=null;
+  player.duration=quiz.duration;
+  player.deadline=start+player.duration;
   player.timedOut=false;
  }
  quiz.phase='open';
@@ -194,7 +219,7 @@ function reveal(quiz){
  for(const p of quiz.participants){
   const correct=closest?p.answer!==null&&distance(p)===best:isCorrect(p);
   const stake=p.wager??0;
-  const value=quiz.index>=quiz.finalStart?2:1;
+  const value=quiz.index>=quiz.finalStart||p.power==='double'?2:1;
   p.earned=quiz.trick?trickPoints(quiz,p,correct):correct?value+stake:0-stake;
   p.points+=p.earned;
   p.streak=correct?p.streak+1:0;
@@ -242,16 +267,17 @@ function playQuiz(game,quiz,seat,action){
   }
   const player=quiz.participants.find(p=>p.seat===seat);
   if(!player||!pending(player))return expired;
+  if(action.startsWith('power:'))return activatePower(quiz,player,action.slice(6))??expired;
   if(quiz.order[quiz.index].kind==='closest'){
    if(!/^guess:[0-9]{1,6}$/.test(action))return expired;
    player.answer=Number(action.slice(6));
   }else{
    if(!/^submit:[0-3]$/.test(action))return expired;
    const index=Number(action.at(-1));
-   if(index>=player.options.length)return expired;
+   if(player.options[index]==null)return expired;
    player.answer=index;
   }
-  player.elapsed=Math.max(0,now-(player.deadline-quiz.duration));
+  player.elapsed=Math.max(0,now-(player.deadline-player.duration));
   if(quiz.participants.some(pending))return 'locked';
   reveal(quiz);
   return 'advance';
@@ -290,6 +316,9 @@ function quizView(quiz,seat){
    row.timedOut=false;
    return row;
   }
+  if(p.power)row.power=p.power;
+  if(p.power==='time')row.duration=p.duration;
+  if(p.seat===seat&&allowsPower(quiz)&&pending(p)&&!p.power)row.remaining=p.remaining;
   if(conceal)row.points-=p.earned;
   if(visible){
    row.correct=p.question.answers[0];

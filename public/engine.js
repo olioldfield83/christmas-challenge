@@ -4,9 +4,9 @@ const levels=['Junior · 7–9','Challenger · 10–13','Adult'];
 const roundNames={movies:'🎬 Movie Emoji Quiz',world:'🗺️ Where in the World?',links:'🔗 Only Connect',
  year:'📅 Guess the Year',logo:'🎨 Guess the Logo',who:'🕵️ Who Am I?',closest:'🎯 Closest Wins'};
 const defaultSettings=()=>({seconds:20,rounds:20,categories:cats.map((_,i)=>i),extras:[],
- smudge:false,finale:true,awards:true,sounds:true});
+ powerUps:false,smudge:false,finale:true,awards:true,sounds:true});
 function validSettings(s){
- return !!s&&(s.smudge===undefined||typeof s.smudge==='boolean')&&[10,15,20,30,45].includes(s.seconds)&&[5,10,15,20,30,45,90].includes(s.rounds)&&
+ return !!s&&(s.powerUps===undefined||typeof s.powerUps==='boolean')&&(s.smudge===undefined||typeof s.smudge==='boolean')&&[10,15,20,30,45].includes(s.seconds)&&[5,10,15,20,30,45,90].includes(s.rounds)&&
   Array.isArray(s.categories)&&s.categories.length>0&&new Set(s.categories).size===s.categories.length&&
   s.categories.every(i=>Number.isInteger(i)&&i>=0&&i<cats.length)&&
   Array.isArray(s.extras)&&new Set(s.extras).size===s.extras.length&&
