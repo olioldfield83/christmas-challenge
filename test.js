@@ -430,3 +430,79 @@ console.log('Silent answer reveals, music and celebration cues passed');
  assert(blocked("usedCards()[0]==='movies-0'&&seenEyes()[0]===1&&playlist()[3].used"));
  console.log('History migration, reload, cross-host import and blocked storage passed');
 }
+
+// Smudge pauses before drawing. Exercise each rule independently of the shuffle.
+{
+ const {defaultSettings,validSettings}=require('./public/engine');
+ const settings={...defaultSettings(),smudge:true,rounds:10};
+ assert(validSettings(settings));
+ assert(!validSettings({...settings,smudge:1}));
+ assert.equal(startQuiz(newMatch(roster),seats).surprises.size,0);
+ assert.equal(startQuiz(newMatch({...roster,settings}),seats,[],false,[],false,'movies').surprises.size,0);
+ for(let n=0;n<20;n++){
+  const game=newMatch({...roster,settings:{...settings,rounds:90,extras:['movies','links','world']}});
+  const q=startQuiz(game,seats);
+  let previous=-1;
+  assert(q.surprises.size>=9);
+  for(const [index,kind] of q.surprises){
+   const regular=q.order.slice(0,index).filter(Number.isInteger).length;
+   assert(regular-previous>=5&&regular-previous<=10);
+   previous=regular;
+   const end=index+(kind==='lightning'?5:1);
+   assert(end<=q.finalStart&&q.order.slice(index,end).every(Number.isInteger));
+  }
+ }
+ for(const kind of ['risk','double','lightning','gift','together','comeback','skip','partial']){
+  const game=newMatch({...roster,settings});
+  const q=startQuiz(game,seats);
+  q.surprises=new Map([[4,kind==='skip'?'lightning':kind==='partial'?'together':kind]]);
+  q.participants.forEach((p,i)=>p.points=[1,4,2,2,0,0][i]);
+  for(let i=0;i<4;i++)skipRound(game,q);
+  assert.equal(q.phase,'smudge');
+  assert.equal(game.used.length,12);
+  assert(quizView(q,0).players.every(p=>!p.options&&!p.deadline));
+  assert.equal(playQuiz(game,q,0,'startTrick'),undefined);
+  if(kind==='gift'){
+   assert.equal(playQuiz(game,q,0,'gift:1'),'locked');
+   assert.equal(playQuiz(game,q,0,'gift:2'),undefined);
+   assert.equal(quizView(q,0).players[0].gift,1);
+   assert.equal(quizView(q,1).players[0].gift,undefined);
+   assert.equal(quizView(q,0).players[0].value,undefined);
+  }
+  playQuiz(game,q,-1,kind==='skip'?'skipTrick':'startTrick');
+  assert.equal(q.phase,'open');
+  assert.equal(game.used.length,15);
+  assert.equal(q.duration,kind==='lightning'?5000:20000);
+  if(kind==='risk'){
+   playQuiz(game,q,-1,'reveal');
+   assert.equal(q.phase,'open');
+   playQuiz(game,q,1,'submit:'+q.participants[1].options.indexOf(q.participants[1].question.answers[1]));
+  }
+  for(const p of q.participants){
+   if(kind==='risk'&&p.seat<2||kind==='partial'&&!p.seat)continue;
+   playQuiz(game,q,p.seat,correct(p));
+  }
+  expireQuiz(q,q.participants[0].deadline,game);
+  assert.equal(q.phase,'results');
+  const earned=q.participants.map(p=>p.earned);
+  if(kind==='risk')assert.deepEqual(earned,[-1,-2,2,2,2,2]);
+  else if(kind==='partial')assert.deepEqual(earned,[0,1,1,1,1,1]);
+  else if(kind==='comeback')assert.deepEqual(earned,[1,1,1,1,3,3]);
+  else if(kind==='gift'){
+   assert.deepEqual([...q.gifts].sort(),[1,2,3]);
+   assert.deepEqual(earned,q.participants.map(p=>q.gifts[p.gift]));
+  }else assert(earned.every(v=>v===(kind==='skip'?1:2)));
+  playQuiz(game,q,-1,'next');
+  if(kind==='lightning')for(let step=2;step<=5;step++){
+   assert.equal(q.trick.step,step);
+   assert.equal(q.duration,5000);
+   skipRound(game,q);
+  }
+  assert.equal(q.duration,20000);
+  assert.equal(q.trick,null);
+  while(q.index<q.order.length-1)skipRound(game,q);
+  assert.equal(q.phase,'wager');
+  skipRound(game,q);
+  assert.equal(q.phase,'finished');
+ }
+}

@@ -4,6 +4,22 @@ const bank=require('./public/questions');
 const {decks,specialView}=require('./specials');
 const {pick,shuffle,questionMs,tally,defaultSettings}=require('./public/engine');
 
+// Schedule on ordinary trivia only. Keep a lightning run together when
+// inserting picture and music rounds. No extra questions are drawn.
+function planMischief(count){
+ const events=new Map();
+ const kinds=['risk','lightning','double','comeback','together','gift'];
+ let bag=[];
+ for(let at=-1;count-at>5;){
+  at+=5+Math.floor(Math.random()*Math.min(6,count-at-5));
+  const eligible=k=>k!=='lightning'||at+5<=count;
+  if(!bag.some(eligible))bag=shuffle(kinds);
+  const [kind]=bag.splice(bag.findIndex(eligible),1);
+  events.set(at,kind);
+ }
+ return events;
+}
+
 function startQuiz(game,seats,tracks=[],musicOnly=false,eyes=[],eyesOnly=false,standalone=null,seen=[]){
  const settings=game.settings??defaultSettings();
  const mixed=!musicOnly&&!eyesOnly&&!standalone;
@@ -47,15 +63,69 @@ function startQuiz(game,seats,tracks=[],musicOnly=false,eyes=[],eyesOnly=false,s
   else extras.push(...cards.slice(0,2));
  }
  const regular=order.length;
+ const events=mixed&&settings.smudge?planMischief(regular):new Map();
+ const surprises=new Map();
  shuffle(extras).forEach((card,i)=>{
-  order.splice(Math.floor(regular*(i+1)/(extras.length+1))+i,0,card);
+  let slot=Math.floor(regular*(i+1)/(extras.length+1));
+  for(const [at,kind] of events){
+   if(kind==='lightning'&&slot>at&&slot<at+5)slot=at+5;
+  }
+  order.splice(slot+i,0,card);
+ });
+ let ordinary=0;
+ order.forEach((item,index)=>{
+  if(!Number.isInteger(item))return;
+  const kind=events.get(ordinary++);
+  if(kind)surprises.set(index,kind);
  });
  const finalStart=order.length;
  order.push(...finale);
  if(!order.length)return null;
- const quiz={participants,order,index:0,finalStart,tracks,musicOnly,played:[],eyesOnly,shown:[],standalone,usedCards:[],settings};
+ const quiz={participants,order,surprises,index:0,finalStart,tracks,musicOnly,played:[],eyesOnly,shown:[],standalone,usedCards:[],settings};
  openRound(game,quiz);
  return quiz;
+}
+
+function prepareRound(game,quiz){
+ if(quiz.trick?.kind==='lightning'&&quiz.trick.step<5){
+  quiz.trick.step++;
+  return openRound(game,quiz);
+ }
+ quiz.trick=null;
+ if(lastGamble(quiz))return beginWagers(quiz);
+ const kind=quiz.surprises.get(quiz.index);
+ if(!kind)return openRound(game,quiz);
+ // Pause before drawing. Rejoining phones must not see the previous answers.
+ quiz.phase='smudge';
+ quiz.trick={kind,step:1};
+ if(kind==='gift'){
+  quiz.gifts=shuffle([1,2,3]);
+  for(const p of quiz.participants)p.gift=null;
+ }
+ if(kind==='comeback'){
+  const sides=[...new Set(quiz.participants.map(p=>p.side))];
+  const scores=sides.map(side=>{
+   const team=quiz.participants.filter(p=>p.side===side);
+   return team.reduce((total,p)=>total+p.points,0)/team.length;
+  });
+  quiz.trick.sides=sides.filter((_,i)=>scores[i]===Math.min(...scores));
+ }
+}
+
+function handleMischief(game,quiz,seat,action){
+ if(seat===-1){
+  if(action!=='startTrick'&&action!=='skipTrick')return;
+  if(action==='skipTrick')quiz.trick=null;
+  else if(quiz.trick.kind==='gift'){
+   for(const p of quiz.participants)p.gift??=pick([0,1,2]);
+  }
+  openRound(game,quiz);
+  return 'advance';
+ }
+ const player=quiz.participants.find(p=>p.seat===seat);
+ if(quiz.trick.kind!=='gift'||!player||player.gift!==null||!/^gift:[0-2]$/.test(action))return;
+ player.gift=Number(action.at(-1));
+ return 'locked';
 }
 
 function openRound(game,quiz){
@@ -71,6 +141,7 @@ function openRound(game,quiz){
  const people=game.teams.flatMap(t=>t.members);
  const choices=card?shuffle(card.answers.slice(1)):[];
  const byAge=new Map(),start=Date.now();
+ quiz.duration=quiz.trick?.kind==='lightning'?5000:questionMs(0,quiz.settings);
  for(const player of quiz.participants){
   const age=people[player.seat].age;
   if(!byAge.has(age)){
@@ -84,7 +155,7 @@ function openRound(game,quiz){
   player.options=shuffle(player.question.answers);
   player.answer=null;
   player.elapsed=null;
-  player.deadline=start+questionMs(age,quiz.settings);
+  player.deadline=start+quiz.duration;
   player.timedOut=false;
  }
  quiz.phase='open';
@@ -104,13 +175,24 @@ function closeWagers(game,quiz){
  return 'advance';
 }
 
+const isCorrect=p=>p.options[p.answer]===p.question.answers[0];
+function trickPoints(quiz,p,correct){
+ if(!correct)return quiz.trick.kind==='risk'?-Math.min(2,p.points):0;
+ switch(quiz.trick.kind){
+  case 'risk':case 'double':case 'lightning':return 2;
+  case 'comeback':return quiz.trick.sides.includes(p.side)?3:1;
+  case 'together':return quiz.trick.bonus?2:1;
+  case 'gift':return quiz.gifts[p.gift];
+ }
+}
 function reveal(quiz){
  quiz.phase='results';
+ if(quiz.trick?.kind==='together')quiz.trick.bonus=quiz.participants.every(isCorrect);
  for(const p of quiz.participants){
-  const correct=p.options[p.answer]===p.question.answers[0];
+  const correct=isCorrect(p);
   const stake=p.wager??0;
   const value=quiz.index>=quiz.finalStart?2:1;
-  p.earned=correct?value+stake:0-stake;
+  p.earned=quiz.trick?trickPoints(quiz,p,correct):correct?value+stake:0-stake;
   p.points+=p.earned;
   p.streak=correct?p.streak+1:0;
   const item=quiz.order[quiz.index];
@@ -140,6 +222,7 @@ function expireQuiz(quiz,now=Date.now(),game){
 function playQuiz(game,quiz,seat,action){
  const now=Date.now(),expired=expireQuiz(quiz,now,game);
  if(expired==='advance')return expired;
+ if(quiz.phase==='smudge')return handleMischief(game,quiz,seat,action);
  if(quiz.phase==='wager'){
   const p=quiz.participants.find(p=>p.seat===seat);
   if(!p||p.wager!==null||!/^wager:[0-5]$/.test(action))return;
@@ -150,7 +233,7 @@ function playQuiz(game,quiz,seat,action){
   return 'locked';
  }
  if(quiz.phase==='open'){
-  if(seat===-1&&action==='reveal'&&!lastGamble(quiz)){
+  if(seat===-1&&action==='reveal'&&!lastGamble(quiz)&&quiz.trick?.kind!=='risk'){
    reveal(quiz);
    return 'advance';
   }
@@ -159,7 +242,7 @@ function playQuiz(game,quiz,seat,action){
   const index=Number(action.at(-1));
   if(index>=player.options.length)return expired;
   player.answer=index;
-  player.elapsed=Math.max(0,now-(player.deadline-questionMs(player.question.age,quiz.settings)));
+  player.elapsed=Math.max(0,now-(player.deadline-quiz.duration));
   if(quiz.participants.some(pending))return 'locked';
   reveal(quiz);
   return 'advance';
@@ -168,8 +251,7 @@ function playQuiz(game,quiz,seat,action){
   if(quiz.index+1===quiz.order.length)quiz.phase='finished';
   else{
    quiz.index++;
-   if(lastGamble(quiz))beginWagers(quiz);
-   else openRound(game,quiz);
+   prepareRound(game,quiz);
   }
   return 'advance';
  }
@@ -181,6 +263,16 @@ function quizView(quiz,seat){
  const last=lastGamble(quiz),conceal=last&&quiz.phase==='results';
  const players=quiz.participants.map(p=>{
   const row={seat:p.seat,side:p.side,points:p.points,locked:p.answer!==null,deadline:p.deadline,timedOut:p.timedOut};
+  if(quiz.trick?.kind==='gift'&&(visible||p.seat===seat)){
+   row.gift=p.gift;
+   if(visible)row.value=quiz.gifts[p.gift];
+  }
+  if(quiz.phase==='smudge'){
+   row.locked=quiz.trick.kind==='gift'&&p.gift!==null;
+   row.timedOut=false;
+   delete row.deadline;
+   return row;
+  }
   if(quiz.phase==='finished'&&quiz.settings.awards)row.stats=p.stats;
   if(last&&(p.seat===seat||quiz.phase==='finished'))row.wager=p.wager;
   if(quiz.phase==='wager'){
@@ -213,7 +305,7 @@ function quizView(quiz,seat){
  // Keep source links and names off the clue screen until the answer reveal.
  const eye=photo?{id:item.eye,w:photo.w,h:photo.h,box:photo.box}:undefined;
  if(eye&&visible)Object.assign(eye,{author:photo.author,url:photo.url,license:photo.license});
- return {phase:quiz.phase,round:quiz.index+1,total:quiz.order.length,
+ return {phase:quiz.phase,trick:quiz.trick,duration:quiz.duration,round:quiz.index+1,total:quiz.order.length,
   finalCount:quiz.order.length-quiz.finalStart,finalRound:Math.max(0,quiz.index-quiz.finalStart+1),last,
   standalone:quiz.standalone,card:item.kind?specialView(item,visible):undefined,
   usedCards:seat===-1?quiz.usedCards:undefined,

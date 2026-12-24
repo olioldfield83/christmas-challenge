@@ -199,6 +199,41 @@ async function replay(){
  host.sendMove('end');
  console.log('Stale rematch history, exhausted rounds and explicit reset passed');
 }
+async function mischief(){
+ const host=await client();
+ const players=tokens.slice(0,6).map((token,i)=>({name:'Test '+i,age:0,token}));
+ host.emit('create',{mode:6,target:3,players});
+ await until(()=>host.state);
+ const phones=[];
+ for(const seat of [0,1]){
+  const phone=await client();
+  phones.push(phone);
+  phone.emit('claim',{code:host.state.code,seat,...players[seat]});
+  await until(()=>phone.state);
+ }
+ const settings={...require('./public/engine').defaultSettings(),smudge:true,rounds:5,finale:false};
+ host.emit('command',{action:'together',settings,rev:host.state.rev});
+ await until(()=>host.state.quiz?.phase==='open');
+ for(let i=1;i<5;i++){
+  host.sendMove('reveal');await until(()=>host.state.quiz.phase==='results');
+  host.sendMove('next');await until(()=>host.state.quiz.round===i+1);
+ }
+ await until(()=>phones[0].state.quiz?.phase==='smudge');
+ assert.equal(host.state.history.length,4);
+ const ticket=phones[0].ticket;
+ phones[0].disconnect();
+ const back=await client();
+ back.emit('resume',ticket);
+ await until(()=>back.state?.quiz?.phase==='smudge');
+ assert.equal(back.state.quiz.trick.kind,host.state.quiz.trick.kind);
+ assert(!back.state.quiz.players[0].options);
+ host.sendMove('startTrick');
+ await until(()=>back.state.quiz.phase==='open'&&host.state.quiz.phase==='open');
+ assert.equal(host.state.history.length,5);
+ assert.equal(back.state.quiz.players[0].options.length,3);
+ host.sendMove('end');
+}
+
 async function test(){
  await once(proc.stdout,'data');
  const host=await client();
@@ -252,6 +287,7 @@ async function test(){
  const closed=once(phones[2],'ended');host.sendMove('end');await closed;
  await variableRosters();
  await replay();
+ await mischief();
  console.log('Six clients, seat ownership, reconnection, duplicate input, host controls and room lock passed');
 }
 const timer=setTimeout(()=>{proc.kill();process.exit(1)},45000);

@@ -54,6 +54,17 @@ Everyone answers at once. Each age group receives its own question in the same c
 
 Regular answers score one point when correct, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After the final answer, choose **Reveal podium** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
 
+### Smudge’s Mischief
+
+Enable **Smudge’s Mischief** in **Game settings** before starting **Everyone answers**. It is off by default. Smudge appears every 5–10 regular questions, pausing on the shared screen and phones before the timer starts. Choose **Play challenge** or **Skip mischief** to play the same question normally. Skipping uses no extra questions. Extra rounds, standalone quizzes and Santa’s Final Gamble keep their normal rules.
+
+- **Double or Nothing** awards 2 points for a correct answer and deducts up to 2 for a wrong or missed answer. Scores stop at zero. The host cannot reveal early.
+- **Lightning Round** gives everyone five seconds per question for five consecutive questions worth 2 points each. It only appears when five regular questions remain available.
+- **Christmas Generosity** gives 2 points for a correct answer.
+- **Revenge of the Underdog** gives 3 points for a correct answer to anyone in last place, including ties. Team ranking uses average points. Everyone else plays for 1 point.
+- **All or Nothing** gives 1 point per correct answer and a bonus point each if everyone is correct.
+- **Mystery Present** lets each player lock in a parcel on their phone. Smudge randomly picks for anyone still deciding when the host starts. A correct answer earns the hidden value of 1, 2 or 3 points.
+
 ### Santa’s Final Gamble
 
 The final five trivia questions are worth two points each. If the question bank is running low, the game keeps at least one regular trivia question and uses up to five fresh questions for the finale. No suitable questions left means no finale.
