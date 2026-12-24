@@ -172,9 +172,13 @@ async function replay(){
   host.sendMove('lobby');await until(()=>host.state.lobby);
  };
  const cards=require('./specials').decks.movies.map(c=>c.id);
- const bank=require('./public/questions')[0].filter(q=>q.age===0).map(q=>q.id);
+ // Simulate a browser with almost every question and clue already played.
+ const bank=require('./public/questions').flat().map(q=>q.id);
+ const allCards=Object.values(require('./specials').decks).flat().map(c=>c.id);
+ const almostFull={history:bank.slice(1),usedCards:allCards.filter(id=>id!==cards[0])};
+ assert(Buffer.byteLength(JSON.stringify(almostFull))>16384);
  for(const [action,extra] of [
-  ['together',{history:bank.slice(1)}],['movies',{usedCards:cards.slice(1)}],
+  ['together',almostFull],['movies',{usedCards:cards.slice(1)}],
   ['eyes',{seenEyes:require('./eyes').slice(1).map((_,i)=>i+1)}],
   ['music',{heard:require('./public/music').map((_,i)=>i>0)}]
  ]){

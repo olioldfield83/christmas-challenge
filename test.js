@@ -11,9 +11,9 @@ const env=vm.createContext({
 const run=code=>vm.runInContext(code,env);
 const click=act=>handler({target:{closest:()=>({dataset:{act}})}});
 run(source);
-assert.equal(run('questions.flat().length'),900);
+assert.equal(run('questions.flat().length'),1800);
 assert(run('questions.length===10 && [cats,icons,colours].every(a=>a.length===questions.length)'));
-assert(run('new Set(questions.flat().map(q=>q.id)).size===900'));
+assert(run('new Set(questions.flat().map(q=>q.id)).size===1800'));
 assert(run('questions.every((pack,c)=>pack.every(q=>Boolean(q.picture)===(c===3)))'));
 assert(run('questions.flat().every(q=>q.answers.length===(q.age===0?3:4) && q.answers.every(a=>a.trim()===a && a.length))'));
 run('setup();start();g.roll=1');
@@ -24,8 +24,8 @@ for(let i=0;i<10;i++){
 run('g.roll=6');
 assert.equal(run('destinations().length'),10);
 assert(run('questions.flat().every(q=>q.title && new Set(q.answers).size===(q.age===0?3:4))'));
-assert(run('questions.every(pack=>[25,25,40].every((count,age)=>pack.filter(q=>q.age===age).length===count))'));
-assert(run('new Set(questions.flat().map(q=>q.picture+q.title)).size===900'));
+assert(run('questions.every(pack=>[50,50,80].every((count,age)=>pack.filter(q=>q.age===age).length===count))'));
+assert(run('new Set(questions.flat().map(q=>q.picture+q.title)).size===1800'));
 for(const mode of [2,3,6]) for(const target of [3,4,6]){
  run('setup();draft.mode='+mode+';draft.target='+target+';start()');
  let failed=false;
@@ -51,7 +51,7 @@ for(const mode of [2,3,6]) for(const target of [3,4,6]){
  assert(failed);assert.equal(run('g.phase'),'win');assert.equal(run('g.final.hits'),3);
  assert.equal(run('new Set(team().won).size'),target);
 }
-console.log('900 question records and all 9 game combinations passed');
+console.log('1800 question records and all 9 game combinations passed');
 
 // Exhaust a complete mixed-age bank. Only revealed rounds consume history.
 const {newMatch,engine,tokens}=require('./public/engine');
@@ -82,12 +82,12 @@ function completeQuiz(game,expected){
  }
  assert.equal(quiz.phase,'finished');
 }
-for(let n=0;n<10;n++)completeQuiz(newMatch(roster,[...asked]),25);
-assert.equal(asked.size,750);
+for(let n=0;n<20;n++)completeQuiz(newMatch(roster,[...asked]),25);
+assert.equal(asked.size,1500);
 assert.equal(startQuiz(newMatch(roster,[...asked]),seats),null);
 const allAdults={...roster,players:roster.players.map(p=>({...p,age:2}))};
 const remaining=newMatch(allAdults,[...asked]);
-for(let n=0;n<6;n++){
+for(let n=0;n<12;n++){
  const quiz=startQuiz(remaining,seats);
  assert.equal(quiz.order.length,25);
  while(quiz.phase!=='finished'){
@@ -97,7 +97,7 @@ for(let n=0;n<6;n++){
   skipRound(remaining,quiz);
  }
 }
-assert.equal(asked.size,900);
+assert.equal(asked.size,1800);
 assert.equal(startQuiz(remaining,seats),null);
 
 // A nearly exhausted board should reroute, block swaps and stop gracefully.
@@ -118,7 +118,7 @@ assert.deepEqual(emptyRules.destinations(),[]);
 exhausted.teams[0].won=[1,2,3];
 assert(emptyRules.move('final'));
 assert.equal(exhausted.phase,'empty');
-console.log('All 900 questions used exactly once across games. Exhaustion checks passed.');
+console.log('All 1800 questions used exactly once across games. Exhaustion checks passed.');
 
 // Exercise exact boundaries without waiting for real time to pass.
 const {questionMs}=require('./public/engine');
@@ -271,7 +271,7 @@ console.log('Wager limits, deadlines, privacy, losses and zero-risk answers pass
 // The same eye detail appears on every device, with no identifying credits
 // in the open view. Standalone and mixed games use the same photo IDs.
 const portraits=require('./eyes');
-assert.equal(new Set(portraits.map(p=>p.title)).size,10);
+assert.equal(new Set(portraits.map(p=>p.title)).size,20);
 const ids=portraits.map((p,id)=>{
  const [x,y,w,h]=p.box;
  assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=p.w&&y+h<=p.h);
@@ -282,7 +282,7 @@ for(const standalone of [true,false]){
  const match=newMatch(roster);
  const session=startQuiz(match,seats,standalone?[]:tracks,false,ids,standalone);
  const seen=new Set();
- assert.equal(session.order.length,standalone?10:29);
+ assert.equal(session.order.length,standalone?20:29);
  while(session.phase!=='finished'){
   const host=quizView(session,-1);
   if(!host.eye){skipRound(match,session);continue}
@@ -303,7 +303,7 @@ for(const standalone of [true,false]){
   assert(result.players.every(p=>p.earned===1&&p.correct===portraits[id].title));
   playQuiz(match,session,-1,'next');
  }
- assert.equal(seen.size,standalone?10:2);
+ assert.equal(seen.size,standalone?20:2);
  assert.equal(match.used.length,standalone?0:75);
 }
 console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and history passed');
@@ -325,18 +325,18 @@ console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and h
  for(const kind of cfg.extras){
   assert.equal(session.order.filter(item=>item.kind===kind).length,2);
   const cards=decks[kind];
-  assert.equal(new Set(cards.map(c=>JSON.stringify(c.clue??c.image))).size,45);
+  assert.equal(new Set(cards.map(c=>JSON.stringify(c.clue??c.image))).size,90);
   assert(cards.every((c,i)=>c.id===kind+'-'+i&&new Set(c.answers).size===c.answers.length));
   if(kind==='links')assert(cards.every(c=>c.clue.length===4));
   if(kind==='world')assert(cards.every(c=>fs.existsSync('public/world/'+c.image+'.jpg')));
-  const game=newMatch({...roster,settings:{...defaultSettings(),rounds:45}});
+  const game=newMatch({...roster,settings:{...defaultSettings(),rounds:90}});
   assert(validSettings(game.settings));
-  const oldIds=cards.slice(0,15).map(c=>c.id);
+  const oldIds=cards.slice(0,45).map(c=>c.id);
   const fresh=startQuiz(game,seats,[],false,[],false,kind,oldIds);
-  assert.equal(fresh.order.length,30);
+  assert.equal(fresh.order.length,45);
   assert(fresh.order.every(c=>!oldIds.includes(c.id)));
   const quiz=startQuiz(game,seats,[],false,[],false,kind);
-  assert.equal(quiz.order.length,45);
+  assert.equal(quiz.order.length,90);
   while(quiz.phase!=='finished'){
    const host=quizView(quiz,-1);
    assert.equal(host.card.kind,kind);
@@ -352,15 +352,15 @@ console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and h
    if(kind==='world')assert(reveal.card.url&&reveal.card.landmark&&reveal.card.country===reveal.players[0].correct);
    playQuiz(game,quiz,-1,'next');
   }
-  assert.equal(new Set(quiz.usedCards).size,45);
-  assert(quizView(quiz,-1).players.every(p=>p.stats.hits===45&&p.stats.longest===45&&p.stats.byCategory[kind]===45));
+  assert.equal(new Set(quiz.usedCards).size,90);
+  assert(quizView(quiz,-1).players.every(p=>p.stats.hits===90&&p.stats.longest===90&&p.stats.byCategory[kind]===90));
   run('saveCards([...usedCards(),...'+JSON.stringify(quiz.usedCards)+'])');
   assert.equal(startQuiz(game,seats,[],false,[],false,kind,quiz.usedCards),null);
  }
- assert.equal(run('new Set(usedCards()).size'),135);
+ assert.equal(run('new Set(usedCards()).size'),270);
  assert.equal(startQuiz(match,seats,[],false,[],false,null,run('usedCards()')).order.length,5);
 }
-console.log('Custom settings, all 135 special clues, history and awards passed');
+console.log('Custom settings, all 270 special clues, history and awards passed');
 
 // A reveal should never play a cue, even on the final question.
 {
@@ -418,6 +418,13 @@ console.log('Silent answer reveals, music and celebration cues passed');
  assert.deepEqual([...reopened('usedCards()')],['links-4','world-44']);
  assert.deepEqual([...reopened('seenEyes()')],[3]);
  assert(reopened('playlist()[0].used'));
+ const complete=browser(storage());
+ const payload={format:'christmas-history-v1',questions:bank.flat().map(q=>q.id),
+  cards:Object.values(require('./specials').decks).flat().map(c=>c.id),
+  eyes:ids,songs:require('./public/music').map(t=>t.toLowerCase())};
+ assert(Buffer.byteLength(JSON.stringify(payload))<32768);
+ assert(complete('mergeHistory('+JSON.stringify(payload)+')'));
+ assert.deepEqual(JSON.parse(complete('JSON.stringify(historyBackup())')),payload);
  const blocked=browser({getItem(){throw Error()},setItem(){throw Error()}});
  blocked("saveCards(['movies-0']);rememberEyes([1]);rememberSongs([songTitles[3]])");
  assert(blocked("usedCards()[0]==='movies-0'&&seenEyes()[0]===1&&playlist()[3].used"));
