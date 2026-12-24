@@ -547,3 +547,69 @@ console.log('Silent answer reveals, music and celebration cues passed');
  assert.equal(run('symbols.length'),require('./specials').decks.logo.length);
  assert(run("!validCardId('year-20')&&!validCardId('closest-90')"));
 }
+
+// Powers belong to one phone for one game. They cannot stack or change other deadlines.
+{
+ const {defaultSettings,validSettings}=require('./public/engine');
+ const settings={...defaultSettings(),powerUps:true,rounds:5};
+ assert(validSettings(settings));
+ assert(!validSettings({...settings,powerUps:1}));
+ const game=newMatch({...roster,settings});
+ const q=startQuiz(game,seats);
+ const play=(seat,action)=>playQuiz(game,q,seat,action);
+ const [junior,teen,adult,late,wrong,other]=q.participants;
+ const deadline=junior.deadline;
+ assert.equal(play(-1,'power:time'),undefined);
+ assert.equal(play(0,'power:fake'),undefined);
+ assert.equal(quizView(q,-1).players[0].remaining,undefined);
+ assert.equal(quizView(q,1).players[0].remaining,undefined);
+ for(const p of [junior,adult]){
+  assert.equal(play(p.seat,'power:half'),'locked');
+  assert.equal(p.options.filter(Boolean).length,2);
+  assert(p.options.includes(p.question.answers[0]));
+  assert.equal(play(p.seat,'submit:'+p.options.indexOf(null)),undefined);
+  assert.equal(play(p.seat,'power:double'),undefined);
+  assert.equal(quizView(q,p.seat).players[p.seat].power,'half');
+  play(p.seat,correct(p));
+ }
+ play(teen.seat,'power:double');
+ play(teen.seat,correct(teen));
+ play(wrong.seat,'power:double');
+ play(wrong.seat,'submit:'+wrong.options.indexOf(wrong.question.answers[1]));
+ play(late.seat,'power:time');
+ assert.equal(play(late.seat,'power:time'),undefined);
+ assert.equal(late.deadline,deadline+10000);
+ assert.equal(other.deadline,deadline);
+ assert.equal(quizView(q,-1).players[late.seat].duration,30000);
+ assert.equal(expireQuiz(q,deadline,game),'locked');
+ assert(other.timedOut&&!late.timedOut);
+ assert.equal(play(other.seat,'power:time'),undefined);
+ play(late.seat,correct(late));
+ assert.equal(q.phase,'results');
+ assert.deepEqual(q.participants.map(p=>p.points),[1,2,1,1,0,0]);
+ play(-1,'next');
+ assert.equal(late.deadline,other.deadline);
+ assert.deepEqual(quizView(q,0).players[0].remaining,['time','double']);
+ assert.equal(play(0,'power:half'),undefined);
+ play(0,correct(junior));
+ assert.equal(play(0,'power:double'),undefined);
+ play(3,'power:double');
+ expireQuiz(q,other.deadline,game);
+ assert.equal(late.earned,0);
+ play(-1,'next');
+ while(q.index<q.finalStart)skipRound(game,q);
+ assert.equal(play(0,'power:double'),undefined);
+ assert.equal(quizView(q,0).players[0].remaining,undefined);
+ const fresh=startQuiz(game,seats);
+ assert.equal(quizView(fresh,0).players[0].remaining.length,3);
+ fresh.surprises.set(1,'double');
+ skipRound(game,fresh);
+ playQuiz(game,fresh,-1,'startTrick');
+ const standalone=startQuiz(game,seats,[],false,[],false,'year');
+ const disabled=startQuiz(newMatch(roster),seats);
+ for(const session of [fresh,standalone,disabled]){
+  assert.equal(playQuiz(game,session,0,'power:half'),undefined);
+  assert.equal(quizView(session,0).players[0].remaining,undefined);
+ }
+}
+console.log('Power-up eligibility, privacy, scoring, expiry and per-player limits passed');

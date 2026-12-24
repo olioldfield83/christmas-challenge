@@ -58,6 +58,16 @@ Everyone answers at once. Each age group receives its own question in the same c
 
 Regular answers score one point when correct, with no speed bonus. A team’s score is the average points per participating player, including anyone who disconnects. Tied leaders share the win. After the final answer, choose **Reveal podium** and **Return to lobby** to reuse the room. The question bank is still available locally for single-screen games, so this is intended for friendly play.
 
+### Player power-ups
+
+In **Game settings → Everyone answers → surprises**, switch on **Player power-ups** (off by default). Each player has three single-use buttons on their phone, including when playing in teams. Tap one before locking in an answer. Using a power spends it immediately, even if you miss the question.
+
+- **50/50** leaves the correct answer and one alternative, including for Juniors.
+- **+10s** extends only your deadline. The host sees a separate timer. Awards still use actual answering time.
+- **2× points** earns 2 points for a correct answer and 0 otherwise.
+
+Only one power per player per regular question. Power-ups are unavailable in special quizzes, active Smudge challenges, Santa’s Final Gamble and the board game. A reconnect keeps your choices. Starting a new game restores all three.
+
 ### Smudge’s Mischief
 
 Enable **Smudge’s Mischief** in **Game settings** before starting **Everyone answers**. It is off by default. Smudge appears every 5–10 regular questions, pausing on the shared screen and phones before the timer starts. Choose **Play challenge** or **Skip mischief** to play the same question normally. Skipping uses no extra questions. Extra rounds, standalone quizzes and Santa’s Final Gamble keep their normal rules.

@@ -255,3 +255,9 @@ body:has(.mischief):before{filter:brightness(.32)}
 .estimate{display:grid;gap:12px;margin:16px auto;max-width:22rem}
 .estimate input{text-align:center;font-size:1.4rem;min-width:0;width:100%}
 .estimates{display:flex;justify-content:center;gap:6px 16px;flex-wrap:wrap;margin:8px auto}
+
+.powerTray{display:grid;gap:6px;margin:12px auto 0}
+.powerTray small{font-size:.77rem;letter-spacing:.04em;text-transform:none}
+.powerTray>div{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.remote .powerTray button{background:#233e61;border:1px solid #e7be6e;color:#ffe4ab;font-weight:700;padding:7px 9px;font-size:.9rem;min-height:44px;touch-action:manipulation}
+.powerActive{color:#ffdc89;font-weight:700}

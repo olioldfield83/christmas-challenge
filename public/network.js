@@ -69,7 +69,8 @@ function connect(){
   // Another phone locking in must not replace buttons under a player's finger.
   const keepButtons=!changed&&state.seat>=0&&['open','wager'].includes(state.quiz?.phase)&&
    room?.quiz?.phase===state.quiz.phase&&room.hostOnline===state.hostOnline&&
-   state.quiz.players.some(p=>p.seat===state.seat&&!p.locked&&!p.timedOut);
+   state.quiz.players.some(p=>p.seat===state.seat&&!p.locked&&!p.timedOut&&
+    p.power===room.quiz.players.find(old=>old.seat===state.seat)?.power);
   if(state.seat===-1&&state.history)rememberQuestions(state.history);
   room=state;g=state.game;
   if(state.seat===-1){
@@ -226,7 +227,7 @@ function standings(quiz){
    const result=p.timedOut?'Time’s up':!p.locked?'Skipped':
     quiz.card?.kind==='closest'?(p.earned?'✓ Closest':'Off by '+Math.abs(p.chosen-Number(p.correct))):p.earned>0?'✓ Correct':'Incorrect';
    const present=p.value?' · 🎁 '+(p.gift+1)+' worth '+p.value:'';
-   return who+result+present+responseStats(p.elapsed,p.streak);
+   return who+result+present+(p.power?' · '+powerLabels[p.power]:'')+responseStats(p.elapsed,p.streak);
   }).join('<br>');
   const badge=final&&rank<=3?['🥇','🥈','🥉'][rank-1]:'#'+rank;
   return `<li class="standing ${mine?'mine':''} ${rank===1?'leader':''}" style="--order:${index}">
@@ -298,6 +299,14 @@ function trickBanner(quiz,mine){
  return '<div class="smudgeNote">🐈‍⬛ '+text+'</div>';
 }
 
+const powerLabels={half:'🪄 50/50',time:'⏳ +10s',double:'⭐ 2× points'};
+function powerControls(player){
+ if(player.power)return '<p class="powerActive" role="status">'+powerLabels[player.power]+' active</p>';
+ if(!player.remaining?.length)return '';
+ return '<div class="powerTray"><small>Use before answering · once each</small><div>'+
+  player.remaining.map(key=>btn('power:'+key,powerLabels[key])).join('')+'</div></div>';
+}
+
 function drawQuiz(host){
  const quiz=room.quiz,people=g.teams.flatMap(t=>t.members);
  const mine=quiz.players.find(p=>p.seat===room.seat);
@@ -324,7 +333,7 @@ function drawQuiz(host){
   const cards=open?quiz.players.map(p=>{
    const person=people[p.seat];
    const status=p.timedOut?'Time’s up':p.locked?'✓ Locked in':room.status[p.seat]==='online'?'Thinking…':'Reconnecting…';
-   return `<div class="playerStatus"><b>${name(person)}</b><div>${individuals()?'':teamName(p.side)+' · '}${status} · ${p.points} pts</div></div>`;
+   return `<div class="playerStatus"><b>${name(person)}</b><div>${individuals()?'':teamName(p.side)+' · '}${status}${p.power?' · '+powerLabels[p.power]:''} · ${p.points} pts</div></div>`;
   }).join(''):'';
   const visual=quiz.card?specialClue(quiz.card):eyeClue(quiz.eye);
   const guesses=estimating&&!open?'<div class="estimates">'+quiz.players.map(p=>
@@ -335,25 +344,26 @@ function drawQuiz(host){
   if(open)for(const p of quiz.players){
    if(p.locked||p.timedOut)continue;
    const age=people[p.seat].age;
-   timers.set(p.deadline,timerBar(p.deadline,age,'Time left',quiz.duration));
+   timers.set(p.deadline,timerBar(p.deadline,age,p.duration?'Extra time':'Time left',p.duration??quiz.duration));
   }
   const listen=quiz.music&&open?btn('replaySong',playing?'↻ Replay clip':'▶ Play clip','primary'):'';
   body=heading+(open?visual:'')+listen+(open?[...timers.values()].join('')+progress+`<div class="statusGrid">${cards}</div><p>Answer on your phones. Results appear when everyone answers or runs out of time.</p>${quiz.last||quiz.trick?.kind==='risk'?'':btn('reveal','Reveal early')}`:
    `<div class="recap"><div class="key">${key}${btn('next',nextLabel,'primary')}</div>${quiz.last?'<div class="mystery">🏆<h3>Who won?</h3><p>Wagers and scores are locked.</p></div>':standings(quiz)}</div>`);
  }else{
   const prompt=quiz.card?specialClue(quiz.card):quiz.eye?eyeClue(quiz.eye):`${mine.picture?'<div class="picture">'+mine.picture+'</div>':''}<h3>${mine.title}</h3>`;
-  const answers=mine.options.map((v,i)=>btn('submit:'+i,esc(v))).join('');
+  const answers=mine.options.map((v,i)=>v===null?'':btn('submit:'+i,esc(v))).join('');
   const result=estimating?(mine.earned?'Closest! +1':mine.chosen==null?'No guess':'Off by '+Math.abs(mine.chosen-Number(mine.correct))):mine.timedOut?'Time’s up':!mine.locked?'No answer':mine.chosen===mine.correct?'Correct! +'+mine.earned:'Incorrect';
   body=heading+`<p>${name(people[mine.seat])} · ${mine.points} ${mine.points===1?'pt':'pts'}${quiz.last?' · Wager '+mine.wager:''}</p>`+prompt;
+  if(mine.power&&(mine.locked||mine.timedOut||quiz.phase==='results'))body+='<p class="powerActive">'+powerLabels[mine.power]+' used</p>';
   if(quiz.phase==='results'){
    body+=`<div class="result">${result}${mine.earned<0&&!quiz.last?' · '+mine.earned+' pts':''}</div><p>Your answer · ${esc(mine.chosen??'Skipped')}<br>Correct answer · ${esc(mine.correct)}</p>${quiz.last?'<p>Watch the host screen for the podium…</p>':standings(quiz)}`;
   }else if(mine.timedOut){
    body+='<div class="result">Time’s up!</div><p>Waiting for the other players…</p>';
   }else if(mine.locked){
    body+=`<div class="result">✓ Answer locked</div><p>${esc(estimating?mine.answer:mine.options[mine.answer])}</p>${progress}`;
-  }else body+=timerBar(mine.deadline,people[mine.seat].age,'Time left',quiz.duration)+(estimating?
+  }else body+=timerBar(mine.deadline,people[mine.seat].age,'Time left',mine.duration??quiz.duration)+(estimating?
     '<div class="estimate"><label for="guess">Nearest wins a point. Ties share the win.</label><input id="guess" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Whole number">'+btn('lockGuess','Lock in guess','primary')+'</div>':
-    `<p>Tap once to lock in your answer.</p><div class="grid">${answers}</div>`);
+    `${powerControls(mine)||'<p>Tap once to lock in your answer.</p>'}<div class="grid">${answers}</div>`);
   if(!room.hostOnline)body+='<p>Host reconnecting…</p>';
  }
  main.innerHTML=`<section class="card ${quiz.phase==='smudge'?'mischief':''} ${host?'quizHost '+quiz.phase:'remote'}">${body}</section>`;
