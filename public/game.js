@@ -156,23 +156,45 @@ function home(){
  main.innerHTML=`<section class="hero"><div class="kicker">✦ The Great ✦</div><h1>Christmas<br><em>Challenge</em></h1><div class="row">${g&&g.phase!=='win'?btn('resume','Resume game','primary')+btn('setup','New game'):btn('setup','Single screen')}</div><div class="actions">${btn('host','Host with phones','primary')}${btn('join','Join a room')}${btn('history','Question history')}</div></section>`;
 }
 function rules(){
- modal.innerHTML=`<h3>Beat the clock</h3><p>The host sets the timer in Game settings. The default is 20 seconds. The final five seconds tick with sound on. Missed answers earn nothing and lose any wager. In Double or Nothing, they cost up to 2 points. Results appear when everyone has answered or run out of time.</p><h3>Everyone answers</h3><p>Connect 2–6 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point in regular rounds. The leaderboard shows position changes, answer times and consecutive correct answers after each reveal. There’s no speed bonus. The host chooses categories, quiz length and optional extra rounds. Santa’s Final Gamble adds up to five double-point questions when enabled. In Movie Emoji Quiz, decode the film title. In Where in the World, identify the country. In Only Connect, find the link between four clues. Guess the year of an event, recognise a logo or identify a person from three hints. In Closest Wins, enter a whole number on your phone and lock it in. Everyone tied for nearest gets one point. The highest average per team wins. On the last question you see the category first. Wager 0–5 of your own points in secret. A correct answer earns 2 plus your wager. A wrong or missed answer loses the wager. In Celebrity Eyes, identify the person from just their eyes. In Name that tune, listen to the host speakers and choose the song on your phone.</p><h3>Player power-ups</h3><p>Enable power-ups in Game settings. Before answering a regular question, tap 50/50 to keep two choices, +10s to extend your own timer or 2× to earn two points if correct. Each player gets one of each per game. Use only one per question. Special rounds, Smudge’s challenges and the finale have their own rules.</p><h3>Smudge’s Mischief</h3><p>Turn this on in Game settings for Everyone answers. Every 5–10 regular questions Smudge changes the rules. Read the challenge together, then play or skip it. A skipped challenge becomes a normal question. Special quizzes and the grand final are safe.</p><h3>Board game</h3><p>Only the 2–6 players connected at the start take part in phone games. Choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
+ modal.innerHTML=`<h3>Beat the clock</h3><p>The host sets the timer in Game settings. The default is 20 seconds. The final five seconds tick with sound on. Missed answers earn nothing and lose any wager. In Double or Nothing, they cost up to 2 points. Results appear when everyone has answered or run out of time.</p><h3>Everyone answers</h3><p>Connect 1–8 phones, then choose Everyone answers. Each round has one question per age group in the same category. Tap once to lock in. Correct answers earn one point in regular rounds. The leaderboard shows position changes, answer times and consecutive correct answers after each reveal. There’s no speed bonus. The host chooses categories, quiz length and optional extra rounds. Santa’s Final Gamble adds up to five double-point questions when enabled. In Movie Emoji Quiz, decode the film title. In Where in the World, identify the country. In Only Connect, find the link between four clues. Guess the year of an event, recognise a logo or identify a person from three hints. In Closest Wins, enter a whole number on your phone and lock it in. Everyone tied for nearest gets one point. Solo players score within 10% of the answer. The highest average per team wins. On the last question you see the category first. Wager 0–5 of your own points in secret. A correct answer earns 2 plus your wager. A wrong or missed answer loses the wager. In Celebrity Eyes, identify the person from just their eyes. In Name that tune, listen to the host speakers and choose the song on your phone.</p><h3>Player power-ups</h3><p>Enable power-ups in Game settings. Before answering a regular question, tap 50/50 to keep two choices, +10s to extend your own timer or 2× to earn two points if correct. Each player gets one of each per game. Use only one per question. Special rounds, Smudge’s challenges and the finale have their own rules.</p><h3>Smudge’s Mischief</h3><p>Turn this on in Game settings for Everyone answers. Every 5–10 regular questions Smudge changes the rules. Read the challenge together, then play or skip it. A skipped challenge becomes a normal question. Special quizzes and the grand final are safe.</p><h3>Board game</h3><p>Only the 1–8 players connected at the start take part in phone games. Choose Host with phones on the TV and scan the QR code on each phone. Choose your own character. The active player rolls and answers. The host advances after each answer and can play for anyone. Choose six individuals, three pairs or two teams of three. Tap a character to change it. The named player answers for the team, with questions matched to their age.</p>
  <p>Roll the die and choose a glowing stop in either direction. If you land on a colour you own, choose any missing colour. A six gives free choice too.</p>
  <p>Get the answer right to earn that bauble. Each side can swap one regular question per game. Take turns whether you get it right or wrong.</p>
  <p>Collect your target number of different colours to go straight to the tree. Get three right out of five to win. Miss out and you can try the final again on your next turn.</p>${btn('close','Got it','primary')}`;
  modal.showModal();
 }
 function setup(phones=false){
- draft={phones,mode:phones?6:3,target:6,players:tokens.slice(0,6).map((token,i)=>({token,name:'',age:[2,0,2,1,2,2][i]}))};
+ const count=phones?8:6;
+ draft={phones,mode:phones?count:3,target:6,players:tokens.slice(0,count).map((token,i)=>({token,name:'',age:[2,0,2,1][i]??2}))};
+ form();
+}
+function resizePlayers(count){
+ readForm();
+ const wasIndividual=draft.mode===draft.players.length;
+ // Keep entered names and ages when resizing back up during setup.
+ draft.reserve??=[];
+ while(draft.players.length>count)draft.reserve.push(draft.players.pop());
+ while(draft.players.length<count){
+  const p=draft.reserve.pop()??{name:'',age:2};
+  const free=token=>!draft.players.some(other=>other.token===token);
+  if(!p.token||!free(p.token))p.token=tokens.find(free);
+  draft.players.push(p);
+ }
+ if(wasIndividual||count<=2)draft.mode=count;
+ else if(draft.mode!==2)draft.mode=Math.ceil(count/2);
  form();
 }
 function form(){
+ const count=draft.players.length;
+ const modes=[[count,count===1?'Solo':'Individuals']];
+ if(count>=3)modes.push([2,'Two teams']);
+ if(count>=5)modes.push([Math.ceil(count/2),count%2?'Pairs + one solo':'Pairs']);
  const options=(a,k)=>a.map(([v,t])=>btn(k+':'+v,t,draft[k]===v?'chosen':'')).join('');
  main.innerHTML=`<section class="card"><div class="kicker">Mobile edition · 3.2</div><h3>Who’s playing?</h3>
- <div class="row">${options([[6,'Individuals'],[3,draft.phones?'Pairs':'Three pairs'],[2,'Two teams']],'mode')}</div>
- <p>${draft.phones?'Only connected players take part. Open the lobby for 2–6 players.':'Tap a character to change it. Open the phone lobby to let everyone answer at once.'}</p>
+ ${draft.phones?'':'<div class="row playerCount" role="group" aria-label="Number of players">Players '+Array.from({length:8},(_,i)=>btn('count:'+(i+1),i+1,count===i+1?'chosen':'')).join('')+'</div>'}
+ ${count<3?'':'<div class="row">'+options(modes,'mode')+'</div>'}
+ <p>${draft.phones?'Only connected players take part. Open the lobby for 1–8 players.':'Tap a character to change it. Open the phone lobby to let everyone answer at once.'}</p>
  ${draft.phones?'<details><summary>Optional seat names, characters and ages</summary>':''}
- ${draft.players.map((p,i)=>`<div class="line"><label for="p${i}">${draft.mode===6?'Solo':'Team '+(1+Math.floor(i*draft.mode/6))}</label>
+ ${draft.players.map((p,i)=>`<div class="line"><label for="p${i}">${draft.mode===count?'Solo':'Team '+(1+Math.floor(i*draft.mode/count))}</label>
  ${btn('token:'+i,p.token)}<input id="p${i}" maxlength="18" aria-label="Player ${i+1} name" placeholder="Player ${i+1}" value="${esc(p.name)}">
  <select aria-label="Player ${i+1} age group">${levels.map((l,j)=>`<option value="${j}" ${j===p.age?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}
  ${draft.phones?'</details>':''}
@@ -288,6 +310,7 @@ document.addEventListener('click',e=>{
  case 'sound':muted=!muted;if(muted)stopFestive();b.textContent=muted?'Sound off':'Sound on';chime(784);break;
  case 'full':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.();break;
  case 'setup':setup();break;
+ case 'count':resizePlayers(i);break;
  case 'mode':case 'target':readForm();draft[a]=i;form();break;
  case 'token':readForm();const p=draft.players[i];do{p.token=tokens[(tokens.indexOf(p.token)+1)%tokens.length]}while(draft.players.some(x=>x!==p&&p.token===x.token));form();break;
  case 'start':readForm();if(!g||g.phase==='win'||confirm('Replace the saved game?'))start();break;

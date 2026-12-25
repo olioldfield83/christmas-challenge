@@ -38,10 +38,10 @@ function validHistory(ids){
  return ids===undefined||(Array.isArray(ids)&&ids.length<=questionIds.size&&ids.every(id=>questionIds.has(id)));
 }
 function valid(d){
- return d&&validHistory(d.history)&&[2,3,6].includes(d.mode)&&[3,4,6].includes(d.target)&&
- Array.isArray(d.players)&&d.players.length===6&&d.players.every(p=>p&&
+ return d&&validHistory(d.history)&&Number.isInteger(d.mode)&&d.mode>=1&&[3,4,6].includes(d.target)&&
+ Array.isArray(d.players)&&d.players.length>=1&&d.players.length<=8&&d.mode<=d.players.length&&d.players.every(p=>p&&
  typeof p.name==='string'&&p.name.length<=18&&tokens.includes(p.token)&&[0,1,2].includes(p.age))
- &&new Set(d.players.map(p=>p.token)).size===6;
+ &&new Set(d.players.map(p=>p.token)).size===d.players.length;
 }
 function issue(){return randomBytes(24).toString('hex')}
 // One alarm per room, always scheduled against the original question deadlines.
@@ -117,7 +117,7 @@ io.on('connection',socket=>{
  socket.on('create',d=>{
   if(socket.data.r||!valid(d)||rooms.size>=100)return warn('Cannot open this room. Check the setup.');
   let code;do{code=String(randomInt(1000,10000))}while(rooms.has(code));
-  const r={code,cards:new Set(),eyes:new Set(),songs:new Set(),game:newMatch(d,d.history),seats:Array(6).fill(null),host:{token:issue()},lobby:true,rev:0,locked:false,last:Date.now()};
+  const r={code,cards:new Set(),eyes:new Set(),songs:new Set(),game:newMatch(d,d.history),seats:Array(d.players.length).fill(null),host:{token:issue()},lobby:true,rev:0,locked:false,last:Date.now()};
   rooms.set(code,r);bind(socket,r,-1,r.host);
  });
  socket.on('qr',async (origin,manual)=>{
@@ -139,9 +139,9 @@ io.on('connection',socket=>{
  socket.on('list',code=>preview(socket,code));
  socket.on('claim',msg=>{
   const {code,seat,age,name,token}=msg||{};
-  if(socket.data.r||!Number.isInteger(seat)||seat<0||seat>5)return;
+  if(socket.data.r||!Number.isInteger(seat)||seat<0)return;
   const r=rooms.get(code);
-  if(!r||!r.lobby||r.locked||r.seats[seat])return preview(socket,code,'That place was just taken. Choose another place.');
+  if(!r||seat>=r.seats.length||!r.lobby||r.locked||r.seats[seat])return preview(socket,code,'That place was just taken. Choose another place.');
   if(![0,1,2].includes(age))return warn('Choose an age group to join.');
   if(typeof name!=='string'||!name.trim()||name.length>18||!tokens.includes(token))
    return warn('Enter a name and choose a character.');
@@ -158,7 +158,7 @@ io.on('connection',socket=>{
  socket.on('resume',ticket=>{
   if(socket.data.r)return;
   const r=rooms.get(ticket?.code),i=ticket?.seat;
-  const m=Number.isInteger(i)&&i>=-1&&i<6&&(i===-1?r?.host:r?.seats[i]);
+  const m=Number.isInteger(i)&&i>=-1&&r&&i<r.seats.length&&(i===-1?r?.host:r?.seats[i]);
   if(!m||m.token!==ticket.token)return socket.emit('ended','Room or place expired. Please rejoin or start a new game.');
   bind(socket,r,i,m);
  });
@@ -186,7 +186,7 @@ io.on('connection',socket=>{
    r.last=Date.now();return update(r,'quiz');
   }
   if(r.lobby&&!host&&a==='leave'){drop(r,seat);return update(r)}
-  if(r.lobby&&host&&/^release:[0-5]$/.test(a)){drop(r,+a.at(-1));return update(r)}
+  if(r.lobby&&host&&/^release:[0-7]$/.test(a)&&+a.at(-1)<r.seats.length){drop(r,+a.at(-1));return update(r)}
   if(r.lobby&&host&&a==='lock'){r.locked=!r.locked;return update(r)}
   if(host&&r.lobby&&a.startsWith('resetDeck:')){
    const deck=a.slice('resetDeck:'.length);
@@ -201,7 +201,7 @@ io.on('connection',socket=>{
    if(!validSettings(settings))return warn('Check the game settings and select a category.');
    if(a==='begin'&&settings.categories.length<r.game.target)return warn('Select at least '+r.game.target+' categories for this board.');
    const roster=r.seats.filter(m=>m?.socket);
-   if(roster.length<2)return warn('Connect at least two players to start.');
+   if(!roster.length)return warn('Connect at least one player to start.');
    // The host may have played elsewhere since opening this lobby.
    if(!validHistory(msg.history))return warn('Invalid question history.');
    r.game.used=[...new Set([...r.game.used,...(msg.history??[])])];

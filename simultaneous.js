@@ -51,7 +51,7 @@ function startQuiz(game,seats,tracks=[],musicOnly=false,eyes=[],eyesOnly=false,s
  sides.forEach((side,seat)=>{
   if(seats[seat]?.socket)participants.push({seat,side,points:0,streak:0,remaining:[...powers]});
  });
- if(participants.length<2)return null;
+ if(!participants.length)return null;
  // Schedule only rounds with a fresh question for every participating age.
  // Do not mark future rounds used: the host might close the room early.
  const people=game.teams.flatMap(t=>t.members);
@@ -215,9 +215,12 @@ function reveal(quiz){
  if(quiz.trick?.kind==='together')quiz.trick.bonus=quiz.participants.every(isCorrect);
  const closest=quiz.order[quiz.index].kind==='closest';
  const distance=p=>p.answer===null?Infinity:Math.abs(p.answer-Number(p.question.answers[0]));
- const best=closest?Math.min(...quiz.participants.map(distance)):null;
+ // With no opponent, compare against a ten-percent target instead.
+ const solo=closest&&quiz.participants.length===1;
+ const best=closest&&!solo?Math.min(...quiz.participants.map(distance)):null;
  for(const p of quiz.participants){
-  const correct=closest?p.answer!==null&&distance(p)===best:isCorrect(p);
+  const correct=closest?p.answer!==null&&(solo
+   ?distance(p)*10<=Number(p.question.answers[0]):distance(p)===best):isCorrect(p);
   const stake=p.wager??0;
   const value=quiz.index>=quiz.finalStart||p.power==='double'?2:1;
   p.earned=quiz.trick?trickPoints(quiz,p,correct):correct?value+stake:0-stake;

@@ -31,9 +31,9 @@ function newSide(members){
  return {members,index:0,pos:0,won:[],swap:true,points:0};
 }
 function newMatch(draft,history=[]){
- const size=6/draft.mode;
+ const boundary=i=>Math.ceil(i*draft.players.length/draft.mode);
  const players=draft.players.map((p,i)=>({token:p.token,age:p.age,name:p.name.trim()||'Player '+(i+1)}));
- return {settings:draft.settings??defaultSettings(),target:draft.target,turn:0,used:[...new Set(history)],phase:'board',teams:Array.from({length:draft.mode},(_,i)=>newSide(players.slice(i*size,(i+1)*size)))};
+ return {settings:draft.settings??defaultSettings(),target:draft.target,turn:0,used:[...new Set(history)],phase:'board',teams:Array.from({length:draft.mode},(_,i)=>newSide(players.slice(boundary(i),boundary(i+1))))};
 }
 // Keep lobby order and team numbers, even when entire teams are absent.
 function joinedTeams(teams,connected){

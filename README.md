@@ -12,7 +12,9 @@
 
 ## Who plays
 
-Both phone modes use just the 2–6 players connected when the host starts. The host screen does not count. Empty seats and phones marked Away get no turns or scores. Players can choose any available seats, even if they are not next to each other.
+For **Single screen**, select 1–8 players before entering names. Six players are selected initially. Odd groups can play in two balanced teams or in pairs with one solo player.
+
+Both phone modes use just the 1–8 players connected when the host starts. The host screen does not count. Empty seats and phones marked Away get no turns or scores. Players can choose any available seats, even if they are not next to each other.
 
 In team modes, pick seats on the desired teams. Empty teams drop out. If everyone picks the same team or each person is on a separate team, the lobby shows Individuals. Otherwise teams keep their chosen numbers and may have different sizes.
 
@@ -38,7 +40,7 @@ In the phone lobby, play each quiz on its own or select it as an extra in **Game
 - **Guess the Year** asks when an event took place.
 - **Guess the Logo** shows a simplified brand symbol without its name.
 - **Who Am I?** gives three hints about a famous person.
-- **Closest Wins** takes one private whole-number guess per phone from 0 to 999999. Each player tied for the smallest absolute difference earns one point. Missed guesses never score. The host reveals all guesses and the answer together.
+- **Closest Wins** takes one private whole-number guess per phone from 0 to 999999. Each player tied for the smallest absolute difference earns one point. Solo players score for a guess within 10% of the answer, including the boundary. Missed guesses never score. The host reveals all guesses and the answer together.
 
 The host browser remembers clues across both modes. Use **Game settings → Reset special round history** to replay an individual deck.
 
@@ -52,7 +54,7 @@ The server must receive answers before the deadline. Refreshing, disconnecting o
 
 ## Everyone answers
 
-Connect two to six phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The default quiz has 20 regular trivia questions, up to two optional music clips, two optional Celebrity Eyes clues and five final questions. The board game bauble target does not affect quiz length.
+Connect one to eight phones, one per player. Place competing players on different teams or select Individuals during setup. Only connected seats at the start take part. The default quiz has 20 regular trivia questions, up to two optional music clips, two optional Celebrity Eyes clues and five final questions. The board game bauble target does not affect quiz length.
 
 Everyone answers at once. Each age group receives its own question in the same category. Options are shuffled per phone. A tap locks in the first answer. The TV shows progress until all answers are in. The host can choose **Reveal early** to count outstanding answers as skips. Refresh the same tab to reconnect with a locked answer intact.
 
@@ -99,7 +101,7 @@ Portraits are bundled with the game. Only the eye area is displayed in the quiz,
 
 ## Name that tune
 
-Choose **Host with phones** and **Open phone lobby**. Turn on the host speakers, connect 2–6 players and choose **Name that tune** for a standalone music quiz. **Everyone answers** also adds up to two listening questions unless you untick the music option. Board games keep their existing text-based Music category.
+Choose **Host with phones** and **Open phone lobby**. Turn on the host speakers, connect 1–8 players and choose **Name that tune** for a standalone music quiz. **Everyone answers** also adds up to two listening questions unless you untick the music option. Board games keep their existing text-based Music category.
 
 - The game includes eight traditional Christmas melodies played with synthesised bells. No files or music subscription are needed.
 - The host plays each tune for the selected question duration. Replay restarts the clip without extending the timer. The music stops on reveal. Phones show three choices for Juniors and four for other players. Standalone music rounds award one point per correct answer and have no wager.

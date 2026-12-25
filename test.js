@@ -3,7 +3,7 @@ const source=['questions','engine','party','game','music'].map(s=>fs.readFileSyn
 let saved,handler;const store=new Map();
 const element={querySelectorAll:()=>[],style:{},append(){},animate(){}};
 const env=vm.createContext({
- clearInterval,document:{querySelector:()=>element,createElement:()=>({style:{}}),addEventListener:(event,fn)=>handler=fn},
+ clearInterval,document:{querySelectorAll:()=>[],querySelector:()=>element,createElement:()=>({style:{}}),addEventListener:(event,fn)=>handler=fn},
  localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>{
   store.set(k,v);if(k==='greatChristmas2026-v1')saved=v;
  }}
@@ -189,16 +189,20 @@ assert.match(run("sample.players[1].points=2;sample.phase='finished';standings(s
 console.log('Team averages, personal highlight and shared victory passed');
 
 // The phone lobby previews the same roster that the server will start.
-run(`setup(true);g=newMatch(draft);room={lobby:true,code:'1234',status:['open','online','open','open','open','open']};lobby()`);
+run(`setup(true);g=newMatch(draft);room={lobby:true,code:'1234',status:Array(8).fill('open')};lobby()`);
 assert.match(element.innerHTML,/data-act="begin" disabled/);
 assert.match(element.innerHTML,/data-act="together" disabled/);
-run("room.status[5]='online';lobby()");
+run("room.status[7]='online';lobby()");
+assert.match(element.innerHTML,/1 of 8 connected/);
+assert.match(element.innerHTML,/1 player · Solo/);
+assert(!element.innerHTML.includes('disabled'));
+run("room.status[1]='online';lobby()");
 assert.match(element.innerHTML,/2 players · Individuals/);
 assert(!element.innerHTML.includes('Player 1'));
 assert(!element.innerHTML.includes('disabled'));
-run("draft.mode=3;g=newMatch(draft);room.status[0]='online';lobby()");
+run("draft.mode=4;g=newMatch(draft);room.status[0]='online';lobby()");
 assert.match(element.innerHTML,/3 players · 2 teams/);
-assert.match(element.innerHTML,/Team 3/);
+assert.match(element.innerHTML,/Team 4/);
 console.log('Phone lobby preview and start controls passed');
 
 assert(!element.innerHTML.includes('type="file"'));
@@ -627,3 +631,41 @@ console.log('Silent answer reveals, music and celebration cues passed');
  }
 }
 console.log('Power-up eligibility, privacy, scoring, expiry and per-player limits passed');
+
+// Local setup and single-player quizzes share the same board and question rules.
+{
+ for(let n=1;n<=8;n++){
+  run('setup();resizePlayers('+n+')');
+  assert.equal(run('draft.players.length'),n);
+  assert.equal(run('new Set(draft.players.map(p=>p.token)).size'),n);
+  for(const mode of new Set([n,Math.min(n,2),Math.ceil(n/2)])){
+   const sizes=run('draft.mode='+mode+';newMatch(draft).teams.map(t=>t.members.length)');
+   assert.equal(sizes.length,mode);
+   assert.equal(sizes.reduce((a,b)=>a+b),n);
+   assert(Math.min(...sizes)>0&&Math.max(...sizes)-Math.min(...sizes)<=1);
+  }
+ }
+ run("setup();resizePlayers(8);draft.players[7].name='Snow';resizePlayers(1);resizePlayers(8)");
+ assert.equal(run('draft.players[7].name'),'Snow');
+ assert.equal(run('draft.mode'),8);
+ const solo=newMatch({...roster,mode:1,players:roster.players.slice(0,1)});
+ const one=[{socket:true}];
+ assert.equal(startQuiz(solo,[]),null);
+ const quiz=startQuiz(solo,one,[],false,[],false,'closest');
+ for(const inside of [true,false]){
+  const p=quiz.participants[0],value=Number(p.question.answers[0]);
+  const guess=value+Math.floor(value/10)+(inside?0:1);
+  assert.equal(playQuiz(solo,quiz,0,'guess:'+guess),'advance');
+  assert.equal(p.earned,inside?1:0);
+  playQuiz(solo,quiz,-1,'next');
+ }
+ const normal=startQuiz(solo,one);
+ while(normal.phase!=='finished'){
+  if(normal.phase==='wager')playQuiz(solo,normal,0,'wager:0');
+  assert.equal(normal.phase,'open');
+  playQuiz(solo,normal,0,correct(normal.participants[0]));
+  assert.equal(normal.phase,'results');
+  playQuiz(solo,normal,-1,'next');
+ }
+ assert.equal(normal.participants[0].points,30);
+}
