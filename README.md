@@ -30,10 +30,10 @@ Open **Game settings** during setup or in the phone lobby. The host browser reme
 
 ## Seven family quizzes
 
-In the phone lobby, play each quiz on its own or select it as an extra in **Game settings** for **Everyone answers**. There are 350 clues across seven quizzes. The first three have 90 each and the other four have 20 each. The main screen and phones share the clue. For multiple choice, Juniors choose from three answers and everyone else gets four.
+In the phone lobby, play each quiz on its own or select it as an extra in **Game settings** for **Everyone answers**. There are 700 clues across seven quizzes. The first three have 180 each and the other four have 40 each. The main screen and phones share the clue. For multiple choice, Juniors choose from three answers and everyone else gets four.
 
 - **Movie Emoji Quiz** asks players to identify a film from emoji.
-- **Where in the World?** asks for the country shown in a landmark photo. The reveal names the landmark and links to the [photo credits](PHOTO-CREDITS.md).
+- **Where in the World?** asks for the country from a landmark photo or a flag and two place names. For photos, the reveal names the landmark and links to the [photo credits](PHOTO-CREDITS.md).
 - **Only Connect** asks what four clues have in common.
 - **Guess the Year** asks when an event took place.
 - **Guess the Logo** shows a simplified brand symbol without its name.
@@ -124,7 +124,7 @@ On the board, ranks follow baubles collected. The grand final still decides the 
 
 Choose an open place on the team you want. Type up to 18 characters, choose one of the available character icons and select your age group. Tap Join game. Connected phones and places named by the host keep their characters. Choosing the character of an unclaimed default place swaps its icon with yours. If another player takes your choice first, select a free place and character again. In the lobby the host can release a place to allow a new phone to take it.
 
-There are 1,800 questions across ten categories, each with 50 Junior, 50 Challenger and 80 Adult questions. Open **Question history** on the home screen to see how many questions remain in each category and age group.
+There are 3,600 questions across ten categories, each with 100 Junior, 100 Challenger and 160 Adult questions. Open **Question history** on the home screen to see how many questions remain in each category and age group.
 
 ### Avoiding repeats
 
@@ -143,7 +143,7 @@ Three pairs is the default. Players 2 and 4 are set to the younger and older chi
 ## Development and future hosting
 
 - public/engine.js runs the same game rules locally and on the server. public/game.js draws the host board. public/network.js handles the lobby, reconnection and phone UI. server.js coordinates rooms and generates QR codes locally.
-- public/questions.js holds the question pack. Each category has three separate age blocks (50 Junior, 50 Challenger and 80 Adult). The first answer is correct before shuffling. A ~ separates a picture clue from the prompt. Use trusted content only. Exhausted pools stay unavailable until the host resets their history.
+- public/questions.js holds the question pack. Each category has three separate age blocks (100 Junior, 100 Challenger and 160 Adult). The first answer is correct before shuffling. A ~ separates a picture clue from the prompt. Use trusted content only. Exhausted pools stay unavailable until the host resets their history.
 - Run `npm test` for the nine game configurations and live Socket.IO checks on port 3187. Set TEST_PORT if necessary.
 - For Render use a **Web Service** with a single Node instance. Use the folder containing package.json as the root. Build with `npm ci && npm run build` and start with `npm start`. Visit the hosted HTTPS address to create the room. Use the same address on phones. A restart or new deployment clears active rooms. This project has not been deployed.
 
@@ -183,3 +183,6 @@ Three pairs is the default. Players 2 and 4 are set to the younger and older chi
 - [Brooklands Grand Prix centenary](https://www.brooklandsmuseum.com/whats-on/calendar/grand-prix-centenary-special-event-2026-ticket-holder-information/)
 - [History of British television](https://blog.scienceandmediamuseum.org.uk/history-of-british-television-timeline/)
 - [UK bank holidays](https://www.gov.uk/bank-holidays)
+- [2026 BAFTA Television Awards](https://www.bafta.org/media-centre/press-releases/winners-2026-tv-awards/)
+- [2026 BRIT Awards](https://www.brits.co.uk/news/2026/the-brit-awards-2026-winners)
+- [Women’s T20 World Cup venues](https://www.icc-cricket.com/media-releases/icc-women-s-t20-world-cup-2026-the-venues)

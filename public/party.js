@@ -25,7 +25,7 @@ function saveSpecial(key,ids){
   specialMemory.delete(key);
  }catch{specialMemory.set(key,unique);storageWarning()}
 }
-const validCardId=id=>typeof id==='string'&&/^(?:(movies|world|links)-([0-9]|[1-8][0-9])|(year|logo|who|closest)-([0-9]|1[0-9]))$/.test(id);
+const validCardId=id=>typeof id==='string'&&/^(?:(movies|world|links)-([0-9]|[1-9][0-9]|1[0-7][0-9])|(year|logo|who|closest)-([0-9]|[1-3][0-9]))$/.test(id);
 function usedCards(){
  return readSpecial(cardKey).filter(validCardId);
 }
@@ -124,7 +124,27 @@ const symbols=[
  '<g stroke="black" stroke-width="10" fill="none"><path d="M12-21A33 33 0 1 0 12 21M-12-21A33 33 0 1 1-12 21"/></g>',
  '<g fill="#0461ff">'+[[-26,-27],[26,-27],[-26,5],[26,5],[0,36]].map(([x,y])=>'<path transform="translate('+x+' '+y+')" d="M-25 0L0-15 25 0 0 15Z"/>').join('')+'</g>',
  '<circle r="46"/><circle r="32" fill="white"/><path fill="#1282c0" d="M0 0H-32A32 32 0 0 1 0-32ZM0 0H32A32 32 0 0 1 0 32Z"/>',
- '<defs><linearGradient id="sunset" x2=".7" y2="1"><stop stop-color="#713bcc"/><stop offset=".55" stop-color="#e52674"/><stop offset="1" stop-color="#ffad39"/></linearGradient></defs><rect x="-45" y="-45" width="90" height="90" rx="23" fill="url(#sunset)"/><g fill="none" stroke="white" stroke-width="6"><rect x="-31" y="-31" width="62" height="62" rx="18"/><circle r="15"/></g><circle cx="18" cy="-18" r="4" fill="white"/>'
+ '<defs><linearGradient id="sunset" x2=".7" y2="1"><stop stop-color="#713bcc"/><stop offset=".55" stop-color="#e52674"/><stop offset="1" stop-color="#ffad39"/></linearGradient></defs><rect x="-45" y="-45" width="90" height="90" rx="23" fill="url(#sunset)"/><g fill="none" stroke="white" stroke-width="6"><rect x="-31" y="-31" width="62" height="62" rx="18"/><circle r="15"/></g><circle cx="18" cy="-18" r="4" fill="white"/>',
+ '<rect x="-47" y="-54" width="94" height="108" rx="10"/><path fill="#b20710" d="M-27-42H-9V38L-27 42ZM9-42H27V42L9 38Z"/><path fill="#e50914" d="M-27-42H-9L27 42 9 38Z"/>',
+ '<path fill="#0f9d58" d="M-16-45H16L-32 38 -50 10Z"/><path fill="#ffcd40" d="M-16-45H16L50 10H17Z"/><path fill="#4285f4" d="M-16 10H50L32 38H-32Z"/>',
+ '<path d="M-42-44H-17L43 44H18ZM-40 44L32-44" stroke="black" fill="none" stroke-width="6"/>',
+ '<path fill="#213879" d="M-20-44H7Q46-44 31-9Q25 10-4 10L-9 34H-33Z"/><path fill="#009cde" opacity=".8" d="M-6-26H18Q55-26 37 9Q31 26 8 26L3 48H-19Z"/>',
+ '<rect x="-46" y="-46" width="92" height="92" rx="6" fill="#0a66c2"/><g fill="white"><circle cx="-24" cy="-23" r="8"/><path d="M-31-9H-17V31H-31ZM-9-9H4V-4Q31-22 31 5V31H17V8Q17-5 5 5V31H-9Z"/></g>',
+ '<circle r="47" fill="#bd081c"/><path fill="none" stroke="white" stroke-width="8" d="M-21 11C-38-37 32-40 22-2Q17 25-4 13M-2-10L-12 40"/>',
+ '<circle r="46" fill="#1877f2"/><path fill="white" d="M-8 46V10H-20V-5H-8V-17Q-8-36 22-31V-18Q8-21 8-12V-5H22L19 10H8V46Z"/>',
+ '<path d="M-77-23H-30V24H-77ZM-23-23H24V24H-23ZM30-23H77V24H30Z"/><text x="-69" y="14" fill="white" font-size="39" font-family="sans-serif" font-weight="bold">B</text>',
+ '<rect x="-77" y="-34" width="154" height="68" fill="#0058a3"/><ellipse rx="73" ry="32" fill="#ffda1a"/>',
+ '<rect x="-48" y="-48" width="96" height="96" fill="#e3000b"/><g transform="skewX(-12)" stroke-linejoin="round">'+[["#ffe200",14],["black",8],["white",0]].map(([colour,w])=>'<path d="M-30-19H-18V9H-7V20H-30Z M0-19H27V-9H12V-4H24V5H12V10H27V20H0Z" stroke="'+colour+'" stroke-width="'+w+'" fill="'+colour+'"/>').join('')+'</g>',
+ '<path fill="#ff8732" d="M-47-17Q-44-47 0-47T47-17ZM-47 17Q-44 47 0 47T47 17Z"/><path stroke="#d62300" stroke-width="9" stroke-linecap="round" d="M-42-7H42M-42 7H42"/>',
+ '<text x="-76" y="6" fill="#e31c26" font-size="51" font-weight="bold" font-family="serif">T</text>'+[-75,-44,-13,18,49].map(x=>'<path fill="#00539f" transform="translate('+x+' 18)" d="M0 8L7 0H28L21 8Z"/>').join(''),
+ ['#228b22','#a7ce38','#ffea00'].map((colour,i)=>'<g fill="'+colour+'" transform="scale('+(1-i*.21)+') rotate('+(10*i)+')">'+Array.from({length:18},(_,n)=>'<path transform="rotate('+n*20+')" d="M-9-20L0-54 9-20 0 0Z"/>').join('')+'</g>').join('')+'<circle r="15" fill="white"/>',
+ '<path fill="#ce1126" d="M-74-18Q33-38 70-14Q43-12 23 0Q-6-21-74-18"/><path fill="#18366a" d="M70-14Q62 19-52 34Q-1-3 70-14"/>',
+ '<circle r="39" stroke="#e32017" stroke-width="13" fill="none"/><rect x="-62" y="-10" width="124" height="20" fill="#003688"/>',
+ '<path fill="none" stroke="#ed1c24" stroke-width="10" d="M-67-15H67M-67 15H67M-30-46L29-15 -29 15 30 46"/>',
+ '<rect x="-65" y="-51" width="130" height="102" rx="6" fill="#001b52"/><circle cx="-7" r="31" stroke="white" stroke-width="9" fill="none"/><text x="29" y="36" fill="white" font-size="24" font-family="sans-serif">2</text>',
+ '<path d="M0-50L33 0 0 50 -33 0ZM-8-38L15 0 -8 38M8-38L-15 0 8 38" fill="none" stroke="black" stroke-width="6"/>',
+ '<g fill="none" stroke="#575757" stroke-width="6"><ellipse rx="59" ry="38"/><ellipse rx="15" ry="37"/><ellipse cy="-14" rx="52" ry="17"/></g>',
+ '<path fill="#34a853" d="M0 51Q-8 34-27 8L28-32Q50-10 14 28Z"/><path fill="#ea4335" d="M-26-36Q0-58 28-32L0-6Z"/><path fill="#4285f4" d="M-26-36Q-49-14-27 8L0-6Z"/><path fill="#fbbc04" d="M-35-4L0-39 12-27 -24 13Z"/><circle cy="-11" r="14" fill="white"/>'
 ];
 
 function specialClue(card){
@@ -134,6 +154,7 @@ function specialClue(card){
  if(card.kind==='year'||card.kind==='closest')return '<p class="numberClue">'+esc(card.clue)+'</p>';
  if(card.kind==='movies')return `<div class="movieClue">${esc(card.clue)}</div>`;
  if(card.kind==='links')return '<div class="linkClue">'+card.clue.map(c=>'<b>'+esc(c)+'</b>').join('')+'</div>';
+ if(card.kind==='world'&&card.clue)return '<div class="numberClue">'+esc(card.clue)+'</div>';
  const credit=card.landmark?`<div class="photoCredit">${esc(card.landmark)} · <a href="${esc(card.url)}" target="_blank" rel="noopener noreferrer">${esc(card.author)}</a> · <a href="${esc(card.terms)}" target="_blank" rel="noopener noreferrer">${esc(card.license)}</a></div>`:'';
  return `<img class="worldClue" src="/world/${card.image}.jpg" alt="Mystery landmark">${credit}`;
 }

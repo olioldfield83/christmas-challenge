@@ -176,7 +176,7 @@ async function replay(){
  const bank=require('./public/questions').flat().map(q=>q.id);
  const allCards=Object.values(require('./specials').decks).flat().map(c=>c.id);
  const almostFull={history:bank.slice(1),usedCards:allCards.filter(id=>id!==cards[0])};
- assert(Buffer.byteLength(JSON.stringify(almostFull))>16384);
+ assert(Buffer.byteLength(JSON.stringify(almostFull))>32768);
  for(const [action,extra] of [
   ['together',almostFull],['movies',{usedCards:cards.slice(1)}],
   ['eyes',{seenEyes:require('./eyes').slice(1).map((_,i)=>i+1)}],
