@@ -50,7 +50,7 @@ function downloadHistory(){
 async function importHistory(file){
  if(!file)return;
  try{
-  if(file.size<=32768&&mergeHistory(JSON.parse(await file.text()))){
+  if(file.size<=65536&&mergeHistory(JSON.parse(await file.text()))){
    historyDialog('History combined. Your existing history has been kept.');
    return;
   }

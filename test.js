@@ -11,9 +11,9 @@ const env=vm.createContext({
 const run=code=>vm.runInContext(code,env);
 const click=act=>handler({target:{closest:()=>({dataset:{act}})}});
 run(source);
-assert.equal(run('questions.flat().length'),1800);
+assert.equal(run('questions.flat().length'),3600);
 assert(run('questions.length===10 && [cats,icons,colours].every(a=>a.length===questions.length)'));
-assert(run('new Set(questions.flat().map(q=>q.id)).size===1800'));
+assert(run('new Set(questions.flat().map(q=>q.id)).size===3600'));
 assert(run('questions.every((pack,c)=>pack.every(q=>Boolean(q.picture)===(c===3)))'));
 assert(run('questions.flat().every(q=>q.answers.length===(q.age===0?3:4) && q.answers.every(a=>a.trim()===a && a.length))'));
 run('setup();start();g.roll=1');
@@ -24,8 +24,8 @@ for(let i=0;i<10;i++){
 run('g.roll=6');
 assert.equal(run('destinations().length'),10);
 assert(run('questions.flat().every(q=>q.title && new Set(q.answers).size===(q.age===0?3:4))'));
-assert(run('questions.every(pack=>[50,50,80].every((count,age)=>pack.filter(q=>q.age===age).length===count))'));
-assert(run('new Set(questions.flat().map(q=>q.picture+q.title)).size===1800'));
+assert(run('questions.every(pack=>[100,100,160].every((count,age)=>pack.filter(q=>q.age===age).length===count))'));
+assert(run('new Set(questions.flat().map(q=>q.picture+q.title)).size===3600'));
 for(const mode of [2,3,6]) for(const target of [3,4,6]){
  run('setup();draft.mode='+mode+';draft.target='+target+';start()');
  let failed=false;
@@ -51,7 +51,7 @@ for(const mode of [2,3,6]) for(const target of [3,4,6]){
  assert(failed);assert.equal(run('g.phase'),'win');assert.equal(run('g.final.hits'),3);
  assert.equal(run('new Set(team().won).size'),target);
 }
-console.log('1800 question records and all 9 game combinations passed');
+console.log('3600 question records and all 9 game combinations passed');
 
 // Exhaust a complete mixed-age bank. Only revealed rounds consume history.
 const {newMatch,engine,tokens}=require('./public/engine');
@@ -82,12 +82,12 @@ function completeQuiz(game,expected){
  }
  assert.equal(quiz.phase,'finished');
 }
-for(let n=0;n<20;n++)completeQuiz(newMatch(roster,[...asked]),25);
-assert.equal(asked.size,1500);
+for(let n=0;n<40;n++)completeQuiz(newMatch(roster,[...asked]),25);
+assert.equal(asked.size,3000);
 assert.equal(startQuiz(newMatch(roster,[...asked]),seats),null);
 const allAdults={...roster,players:roster.players.map(p=>({...p,age:2}))};
 const remaining=newMatch(allAdults,[...asked]);
-for(let n=0;n<12;n++){
+for(let n=0;n<24;n++){
  const quiz=startQuiz(remaining,seats);
  assert.equal(quiz.order.length,25);
  while(quiz.phase!=='finished'){
@@ -97,7 +97,7 @@ for(let n=0;n<12;n++){
   skipRound(remaining,quiz);
  }
 }
-assert.equal(asked.size,1800);
+assert.equal(asked.size,3600);
 assert.equal(startQuiz(remaining,seats),null);
 
 // A nearly exhausted board should reroute, block swaps and stop gracefully.
@@ -118,7 +118,7 @@ assert.deepEqual(emptyRules.destinations(),[]);
 exhausted.teams[0].won=[1,2,3];
 assert(emptyRules.move('final'));
 assert.equal(exhausted.phase,'empty');
-console.log('All 1800 questions used exactly once across games. Exhaustion checks passed.');
+console.log('All 3600 questions used exactly once across games. Exhaustion checks passed.');
 
 // Exercise exact boundaries without waiting for real time to pass.
 const {questionMs}=require('./public/engine');
@@ -325,49 +325,58 @@ console.log('Celebrity Eyes framing, shared clues, hidden credits, scoring and h
  for(const kind of cfg.extras){
   assert.equal(session.order.filter(item=>item.kind===kind).length,2);
   const cards=decks[kind];
-  const size=['movies','links','world'].includes(kind)?90:20;
+  const size=['movies','links','world'].includes(kind)?180:40;
   assert.equal(cards.length,size);
   assert.equal(new Set(cards.map(c=>JSON.stringify(c.clue??c.image))).size,size);
   assert(cards.every((c,i)=>c.id===kind+'-'+i&&new Set(c.answers).size===c.answers.length));
   if(kind==='links')assert(cards.every(c=>c.clue.length===4));
-  if(kind==='world')assert(cards.every(c=>fs.existsSync('public/world/'+c.image+'.jpg')));
+  if(kind==='world'){
+   assert(cards.slice(0,90).every(c=>fs.existsSync('public/world/'+c.image+'.jpg')));
+   assert(cards.slice(90).every(c=>c.clue&&c.image===undefined));
+  }
+  if(kind==='logo')assert(cards.every(c=>run('specialClue('+JSON.stringify({kind,clue:c.clue})+')').includes('<svg')));
   const game=newMatch({...roster,settings:{...defaultSettings(),rounds:90}});
   assert(validSettings(game.settings));
   const oldIds=cards.slice(0,size/2).map(c=>c.id);
   const fresh=startQuiz(game,seats,[],false,[],false,kind,oldIds);
   assert.equal(fresh.order.length,size/2);
   assert(fresh.order.every(c=>!oldIds.includes(c.id)));
-  const quiz=startQuiz(game,seats,[],false,[],false,kind);
-  assert.equal(quiz.order.length,size);
-  while(quiz.phase!=='finished'){
-   const host=quizView(quiz,-1);
-   assert.equal(host.card.kind,kind);
-   assert(!host.card.answers&&!host.card.country&&!host.card.landmark&&!host.card.url);
-   for(const p of quiz.participants){
-    const phone=quizView(quiz,p.seat);
-    assert.deepEqual(phone.card,host.card);
-    assert.equal(phone.usedCards,undefined);
-    if(kind==='closest'){
-     assert.deepEqual(p.options,[]);
-     playQuiz(game,quiz,p.seat,'guess:'+p.question.answers[0]);
-     continue;
+  const played=[];
+  while(played.length<size){
+   const quiz=startQuiz(game,seats,[],false,[],false,kind,played);
+   const length=Math.min(90,size-played.length);
+   assert.equal(quiz.order.length,length);
+   while(quiz.phase!=='finished'){
+    const host=quizView(quiz,-1);
+    assert.equal(host.card.kind,kind);
+    assert(!host.card.answers&&!host.card.country&&!host.card.landmark&&!host.card.url);
+    for(const p of quiz.participants){
+     const phone=quizView(quiz,p.seat);
+     assert.deepEqual(phone.card,host.card);
+     assert.equal(phone.usedCards,undefined);
+     if(kind==='closest'){
+      assert.deepEqual(p.options,[]);
+      playQuiz(game,quiz,p.seat,'guess:'+p.question.answers[0]);
+      continue;
+     }
+     assert.equal(new Set(p.options).size,p.question.age===0?3:4);
+     playQuiz(game,quiz,p.seat,correct(p));
     }
-    assert.equal(new Set(p.options).size,p.question.age===0?3:4);
-    playQuiz(game,quiz,p.seat,correct(p));
+    const reveal=quizView(quiz,-1);
+    if(kind==='world'&&host.card.image!=null)assert(reveal.card.url&&reveal.card.landmark&&reveal.card.country===reveal.players[0].correct);
+    playQuiz(game,quiz,-1,'next');
    }
-   const reveal=quizView(quiz,-1);
-   if(kind==='world')assert(reveal.card.url&&reveal.card.landmark&&reveal.card.country===reveal.players[0].correct);
-   playQuiz(game,quiz,-1,'next');
+   played.push(...quiz.usedCards);
+   assert.equal(new Set(played).size,played.length);
+   assert(quizView(quiz,-1).players.every(p=>p.stats.hits===length&&p.stats.longest===length&&p.stats.byCategory[kind]===length));
+   run('saveCards([...usedCards(),...'+JSON.stringify(quiz.usedCards)+'])');
   }
-  assert.equal(new Set(quiz.usedCards).size,size);
-  assert(quizView(quiz,-1).players.every(p=>p.stats.hits===size&&p.stats.longest===size&&p.stats.byCategory[kind]===size));
-  run('saveCards([...usedCards(),...'+JSON.stringify(quiz.usedCards)+'])');
-  assert.equal(startQuiz(game,seats,[],false,[],false,kind,quiz.usedCards),null);
+  assert.equal(startQuiz(game,seats,[],false,[],false,kind,played),null);
  }
- assert.equal(run('new Set(usedCards()).size'),350);
+ assert.equal(run('new Set(usedCards()).size'),700);
  assert.equal(startQuiz(match,seats,[],false,[],false,null,run('usedCards()')).order.length,5);
 }
-console.log('Custom settings, all 350 special clues, history and awards passed');
+console.log('Custom settings, all 700 special clues, history and awards passed');
 
 // A reveal should never play a cue, even on the final question.
 {
@@ -429,7 +438,12 @@ console.log('Silent answer reveals, music and celebration cues passed');
  const payload={format:'christmas-history-v1',questions:bank.flat().map(q=>q.id),
   cards:Object.values(require('./specials').decks).flat().map(c=>c.id),
   eyes:ids,songs:require('./public/music').map(t=>t.toLowerCase())};
- assert(Buffer.byteLength(JSON.stringify(payload))<32768);
+ const bytes=Buffer.byteLength(JSON.stringify(payload));
+ assert(bytes>32768&&bytes<65536);
+ const importer=browser(storage());
+ importer('historyDialog=()=>{}');
+ importer('importHistory({size:'+bytes+',text:async()=>'+JSON.stringify(JSON.stringify(payload))+'})')
+  .then(()=>assert.deepEqual(JSON.parse(importer('JSON.stringify(historyBackup())')),payload));
  assert(complete('mergeHistory('+JSON.stringify(payload)+')'));
  assert.deepEqual(JSON.parse(complete('JSON.stringify(historyBackup())')),payload);
  const blocked=browser({getItem(){throw Error()},setItem(){throw Error()}});
@@ -545,7 +559,7 @@ console.log('Silent answer reveals, music and celebration cues passed');
  play(-1,'reveal');
  assert.deepEqual(q.participants.map(p=>p.earned),[0,0,1,0,0,0]);
  assert.equal(run('symbols.length'),require('./specials').decks.logo.length);
- assert(run("!validCardId('year-20')&&!validCardId('closest-90')"));
+ assert(run("!validCardId('year-40')&&!validCardId('movies-180')&&!validCardId('closest-90')"));
 }
 
 // Powers belong to one phone for one game. They cannot stack or change other deadlines.

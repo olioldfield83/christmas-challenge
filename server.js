@@ -19,7 +19,7 @@ const lan=process.env.LAN_IP?[process.env.LAN_IP]:Object.entries(interfaces)
 const types={'smudge.svg':'image/svg+xml','index.html':'text/html','questions.js':'text/javascript','game.js':'text/javascript',
  'music.js':'text/javascript','engine.js':'text/javascript','network.js':'text/javascript','style.css':'text/css','village.png':'image/png'};
 portraits.forEach((_,id)=>{types['eyes/'+id+'.jpg']='image/jpeg'});
-decks.world.forEach((_,id)=>{types['world/'+id+'.jpg']='image/jpeg'});
+for(const {image} of decks.world)if(image!=null)types['world/'+image+'.jpg']='image/jpeg';
 types['party.js']='text/javascript';
 const server=http.createServer((req,res)=>{
  const file=req.url.split('?')[0].slice(1)||'index.html';
@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{
  res.writeHead(200,{'Content-Type':types[file],'Cache-Control':'no-cache'});
  fs.createReadStream(__dirname+'/public/'+file).pipe(res);
 });
-const io=new Server(server,{maxHttpBufferSize:32768,pingInterval:7000,pingTimeout:6500,
+const io=new Server(server,{maxHttpBufferSize:65536,pingInterval:7000,pingTimeout:6500,
  allowRequest(req,cb){
   try{cb(null,!req.headers.origin||new URL(req.headers.origin).host===req.headers.host)}
   catch{cb(null,false)}
