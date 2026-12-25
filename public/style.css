@@ -261,3 +261,4 @@ body:has(.mischief):before{filter:brightness(.32)}
 .powerTray>div{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
 .remote .powerTray button{background:#233e61;border:1px solid #e7be6e;color:#ffe4ab;font-weight:700;padding:7px 9px;font-size:.9rem;min-height:44px;touch-action:manipulation}
 .powerActive{color:#ffdc89;font-weight:700}
+.playerCount button{padding:8px;min-width:44px;min-height:44px}

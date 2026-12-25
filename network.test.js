@@ -97,28 +97,33 @@ async function together(host,phones){
  console.log('Simultaneous answers, privacy, reconnect, early reveal, scoring, 25 rounds and private wagers passed');
 }
 async function variableRosters(){
- for(const [mode,slots,sizes,action] of [
+ for(const [mode,slots,sizes,action,capacity=6] of [
+  [8,[7],[1],'together',8],[4,[6],[1],'begin',8],
+  [8,[0,1,2,3,4,5,6],[1,1,1,1,1,1,1],'together',8],
+  [4,[0,1,2,3,4,5,6,7],[2,2,2,2],'begin',8],
+  [8,[0,1,2,3,4,5,6,7],[1,1,1,1,1,1,1,1],'together',8],
   [6,[1,5],[1,1],'begin'],[3,[2,3],[1,1],'together'],
   [3,[0,1,5],[2,1],'begin'],[2,[0,3,4,5],[1,3],'together'],
   [2,[0,1,3,4,5],[2,3],'begin']
  ]){
   const host=await client();
-  host.emit('create',{mode,target:3,players:tokens.slice(0,6).map((token,i)=>({name:'',age:i%3,token}))});
+  host.emit('create',{mode,target:3,players:tokens.slice(0,capacity).map((token,i)=>({name:'',age:i%3,token}))});
   await until(()=>host.state);
   const code=host.state.code,phones=[];
+  const warning=once(host,'notice');host.sendMove(action);await warning;
+  assert(host.state.lobby);
   for(const seat of slots){
    const p=await client();phones.push(p);
    p.emit('claim',{code,seat,age:seat%3,name:'P'+seat,token:tokens[seat]});
    await until(()=>p.state);
-   if(phones.length===1){
-    const warning=once(host,'notice');host.sendMove(action);await warning;
-    assert(host.state.lobby);
-   }
+
   }
-  const extra=await client(),free=tokens.findIndex((_,i)=>!slots.includes(i));
-  extra.emit('claim',{code,seat:free,age:2,name:'Away',token:tokens[free]});
-  await until(()=>extra.state);extra.disconnect();
-  await until(()=>host.state.status[free]==='away');
+  if(slots.length<capacity){
+   const extra=await client(),free=tokens.findIndex((_,i)=>!slots.includes(i));
+   extra.emit('claim',{code,seat:free,age:2,name:'Away',token:tokens[free]});
+   await until(()=>extra.state);extra.disconnect();
+   await until(()=>host.state.status[free]==='away');
+  }
   host.sendMove(action);
   await until(()=>[host,...phones].every(p=>!p.state.lobby));
   const teams=host.state.game.teams;
